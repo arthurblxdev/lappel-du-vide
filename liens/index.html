@@ -117,12 +117,20 @@ a { color: inherit; text-decoration: none; -webkit-tap-highlight-color: transpar
     <img src="../assets/pochette.webp" width="1200" height="1200" alt="Pochette de l’album l’appel du vide : un vortex de paroles or et violet">
   </a>
 
-  <p class="date" id="date">11 décembre 2026</p>
+  <p class="date" id="date">sorti le 11 décembre 2026</p>
 
   <ul class="liens">
-    <li><a class="lien album" href="https://distrokid.com/hyperfollow/levrailev/lappel-du-vide/">
-      <span class="lien-mot vide"><span class="v-repos" data-album>pré-sauvegarder l’album</span><span class="v-survol" aria-hidden="true" data-album>pré-sauvegarder l’album</span></span>
-      <span class="lien-ou" data-ou>spotify · apple</span>
+    <li><a class="lien album" href="https://open.spotify.com/album/352DXwfiMaTFa6NeifkZzU">
+      <span class="lien-mot vide"><span class="v-repos">l’album</span><span class="v-survol" aria-hidden="true">l’album</span></span>
+      <span class="lien-ou">spotify</span>
+    </a></li>
+    <li><a class="lien album" href="https://music.apple.com/fr/album/lappel-du-vide/6834194801">
+      <span class="lien-mot vide"><span class="v-repos">l’album</span><span class="v-survol" aria-hidden="true">l’album</span></span>
+      <span class="lien-ou">apple music</span>
+    </a></li>
+    <li><a class="lien album" href="https://link.deezer.com/s/35cMnWjQWJdFP8XjULAtX">
+      <span class="lien-mot vide"><span class="v-repos">l’album</span><span class="v-survol" aria-hidden="true">l’album</span></span>
+      <span class="lien-ou">deezer</span>
     </a></li>
     <li><a class="lien" href="https://lappelduvide.pages.dev/">
       <span class="lien-mot vide"><span class="v-repos">le site</span><span class="v-survol" aria-hidden="true">le site</span></span>
@@ -146,15 +154,6 @@ a { color: inherit; text-decoration: none; -webkit-tap-highlight-color: transpar
 </main>
 
 <script>
-/* Le 11 décembre 2026, chez le visiteur, la page passe d’elle-même de la pré-sauvegarde à l’écoute :
-   le lien HyperFollow reste le même, DistroKid le change en page d’écoute à la sortie. */
-(() => {
-  if (new Date() < new Date(2026, 11, 11)) return;
-  document.querySelectorAll('[data-album]').forEach(e => { e.textContent = 'écouter l’album'; });
-  document.querySelector('[data-ou]').textContent = 'toutes les plateformes';
-  document.getElementById('date').textContent = 'sorti le 11 décembre 2026';
-})();
-
 /* ---------- rivière de paroles (js/site.js) ----------
    Lignes de courant équidistantes d’un vortex perturbé ; les paroles de l’album courent dessus, mot à mot.
    Peinte une fois sur un canvas, posée en fond et mise en rotation par CSS. */
