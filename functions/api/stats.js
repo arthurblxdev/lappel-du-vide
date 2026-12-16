@@ -11,7 +11,8 @@ async function preparer(db) {
   await db.prepare('CREATE TABLE IF NOT EXISTS compteurs (type TEXT NOT NULL, cle TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (type, cle))').run();
   prete = true;
 }
-async function lire(db) {
+export async function lire(db) {
+  await preparer(db);
   const { results } = await db.prepare('SELECT type, cle, n FROM compteurs').all();
   const out = { ecoutes: { total: 0 }, interet: { album: 0 } };
   for (const r of results) {

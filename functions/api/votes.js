@@ -1,9 +1,11 @@
 // Fonction Cloudflare Pages : les tops du showroom (showroom/), dans la base D1 du projet (binding DB, wrangler.toml).
 // Chaque visiteur compose son top 3 des titres et son top 2 des pulls, dans l’ordre, pas plus.
-//   GET  /api/votes                          → { design: { lueur: { n, pts, un, rangs }, … }, titre: { "01": { … }, … }, votants: { design, titre } }
+//   GET  /api/votes                          → { ouvert: true } quand on peut voter
 //   POST /api/votes { type, votant, top }    → même réponse ; top est la liste ordonnée des clés, elle remplace la précédente
+// Les résultats ne sortent que par functions/stats/donnees.js, derrière le mot de passe de la page stats/ :
+//   { design: { lueur: { n, pts, un, rangs }, … }, titre: { "01": { … }, … }, votants: { design, titre } }
 // n : dans combien de tops ; un : combien de fois en top 1 ; pts : 3, 2, 1 pour un titre et 2, 1 pour un pull ;
-// rangs : combien de fois à chaque place ; votants : combien de personnes ont un top. La page stats/ affiche tout ça.
+// rangs : combien de fois à chaque place ; votants : combien de personnes ont un top.
 // Le votant est un identifiant tiré au hasard par le navigateur, sans rien de personnel. La table est créée au
 // premier appel s’il le faut.
 const CLES = {
@@ -18,7 +20,8 @@ async function preparer(db) {
   await db.prepare('CREATE TABLE IF NOT EXISTS tops (type TEXT NOT NULL, votant TEXT NOT NULL, rang INTEGER NOT NULL, cle TEXT NOT NULL, quand TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (type, votant, rang))').run();
   prete = true;
 }
-async function lire(db) {
+export async function lireVotes(db) {
+  await preparer(db);
   const [places, gens] = await db.batch([
     db.prepare('SELECT type, cle, rang, COUNT(*) AS n FROM tops GROUP BY type, cle, rang'),
     db.prepare('SELECT type, COUNT(DISTINCT votant) AS n FROM tops GROUP BY type'),
@@ -38,7 +41,7 @@ const json = (data, status = 200) =>
 export async function onRequestGet({ env }) {
   if (!env.DB) return json({ erreur: 'base absente' }, 503);
   await preparer(env.DB);
-  return json(await lire(env.DB));
+  return json({ ouvert: true });
 }
 export async function onRequestPost({ request, env }) {
   if (!env.DB) return json({ erreur: 'base absente' }, 503);
@@ -54,5 +57,5 @@ export async function onRequestPost({ request, env }) {
     env.DB.prepare('DELETE FROM tops WHERE type = ?1 AND votant = ?2').bind(type, votant),
     ...top.map((c, i) => env.DB.prepare('INSERT INTO tops (type, votant, rang, cle) VALUES (?1, ?2, ?3, ?4)').bind(type, votant, i + 1, c)),
   ]);
-  return json(await lire(env.DB));
+  return json({ ouvert: true });
 }

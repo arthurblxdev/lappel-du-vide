@@ -106,5 +106,6 @@ h1 small{display:block;font:400 min(4.5vw,24px)/1.2 "Vide Base","Arial Narrow",s
 // le rond du disque est calé sur une image large de 1000 px : on suit la taille réelle de la scène
 (() => { const s = document.querySelector('.scene'), f = () => s.style.setProperty('--k', s.clientWidth / 1000); f(); new ResizeObserver(f).observe(s); })();
 </script>
+<script src="../js/session.js" data-page="liens"></script>
 </body>
 </html>

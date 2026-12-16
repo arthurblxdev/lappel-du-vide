@@ -9,86 +9,107 @@
 <link rel="icon" href="data:,">
 <link rel="preload" href="../fonts/vide-base.otf" as="font" type="font/otf" crossorigin>
 <link rel="preload" href="../fonts/vide-vertige.otf" as="font" type="font/otf" crossorigin>
-<!-- Les tops du showroom, pour nous : aucun lien du site ne mène ici. Les chiffres viennent de functions/api/votes.js (tops)
-     et functions/api/stats.js (écoutes). Un n° 1 vaut 3 points pour un titre et 2 pour un pull, et ainsi de suite jusqu’à 1. -->
+<!-- Les chiffres du site, pour nous : aucun lien du site ne mène ici, et functions/stats/_middleware.js demande le mot de passe.
+     Tout vient de stats/donnees (tops, écoutes, sessions). Un n° 1 vaut 3 points pour un titre et 2 pour un pull, et ainsi de
+     suite jusqu’à 1. Le temps passé compte quand la page est regardée ou que la musique joue (js/session.js). -->
 <style>
 @font-face{font-family:"Vide Base";src:url(../fonts/vide-base.otf) format("opentype");font-display:swap}
 @font-face{font-family:"Vide Vertige";src:url(../fonts/vide-vertige.otf) format("opentype");font-display:swap}
 :root{--nuit:#0B0912;--papier:#F6EEDF;--sable:#CFC4AE;--sourd:#A89E8C;--trait:#2A2338;--p1:#F2C164;--p2:#C47B33;--p3:#8F5230}
 *{box-sizing:border-box;margin:0}
 html{background:var(--nuit);color-scheme:dark}
-body{max-width:1180px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 22px) 18px 60px;color:var(--papier);font:400 19px/1.2 "Vide Base","Arial Narrow",sans-serif;-webkit-font-smoothing:antialiased}
+body{max-width:1320px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 22px) 18px 60px;color:var(--papier);font:400 19px/1.2 "Vide Base","Arial Narrow",sans-serif;-webkit-font-smoothing:antialiased}
 h1,h2{font-family:"Vide Vertige","Arial Narrow",sans-serif;font-weight:400;line-height:1.15}
 h1{font-size:clamp(42px,6vw,64px)}
 h2{font-size:34px}
-.tops{display:grid;gap:52px;margin-top:30px}
+.chiffres{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:18px;margin-top:22px;padding:0}
+.chiffres div{min-width:0}.chiffres dt{color:var(--sable)}.chiffres dd{margin:0}
+.chiffres .grand{margin-top:6px;font:400 clamp(34px,5vw,60px)/1.15 "Vide Vertige","Arial Narrow",sans-serif;color:var(--p1);white-space:nowrap}
+.chiffres .detail{color:var(--sourd);font-size:17px;line-height:1.3}
+.tops{display:grid;gap:52px;margin-top:44px}
 .tete{display:flex;align-items:baseline;justify-content:space-between;gap:16px}
 .tete p{color:var(--sable)}.tete b{font-weight:400;color:var(--papier);font-size:26px}
 table{width:100%;margin-top:12px;border-collapse:collapse;display:block}
 thead,tbody{display:block}
 tr{display:grid;grid-template-columns:52px minmax(0,1fr) repeat(var(--places),22px) 36px;column-gap:6px;align-items:center}
-.titres tr{grid-template-columns:52px minmax(0,1fr) repeat(3,22px) 36px 42px}
+.ecoutes tr{grid-template-columns:52px minmax(0,1fr) 64px!important}
 th,td{padding:0;font-weight:400;text-align:right;font-variant-numeric:tabular-nums}
 thead tr{padding:6px 0;color:var(--sourd);font-size:15px;border-bottom:1px solid var(--trait)}
 thead i{display:inline-block;width:9px;height:9px;margin-right:3px;border-radius:2px;background:var(--c)}
 tbody tr{padding:11px 0;border-bottom:1px solid var(--trait);grid-template-rows:auto 10px;row-gap:9px}
 @media (hover:hover){tbody tr:hover{background:#ffffff08}}
 .vignette{grid-row:1/3;width:52px;height:52px;border-radius:3px;background-size:500% auto}
-.titres .vignette{background-image:url(../showroom/tex/pochettes-1.webp)}
+.titres .vignette,.ecoutes .vignette{background-image:url(../showroom/tex/pochettes-1.webp)}
 .pulls .vignette{background-image:url(../showroom/tex/skins.webp)}
 .nom{text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:20px}
-.points{font-size:24px}.ecoutes{color:var(--sourd)}
+.points{font-size:24px}
 .zero{color:#A89E8C66}
 .barre{grid-column:2/-1;display:flex;gap:2px;height:10px}
 .barre i{display:block;height:100%;background:var(--c)}.barre i:last-child{border-radius:0 4px 4px 0}
 .rien .nom,.rien .points{color:var(--sourd)}.rien .vignette{opacity:.55}
 #etat{margin-top:30px;color:var(--sable)}#etat:empty{display:none}
-@media (min-width:980px){
-  .tops{grid-template-columns:1.35fr 1fr;gap:64px}.nom{font-size:22px}thead i{margin-right:5px}
-  tr{grid-template-columns:52px minmax(0,1fr) repeat(var(--places),40px) 56px;column-gap:12px}
-  .titres tr{grid-template-columns:52px minmax(0,1fr) repeat(3,40px) 56px 62px}
+@media (min-width:700px){.chiffres{justify-content:start;column-gap:clamp(48px,8vw,120px)}}
+@media (min-width:1080px){
+  .tops{grid-template-columns:1.25fr .85fr 1.1fr;gap:56px}.nom{font-size:22px}thead i{margin-right:5px}
+  tr{grid-template-columns:52px minmax(0,1fr) repeat(var(--places),34px) 48px;column-gap:10px}
 }
 </style>
 </head>
 <body>
-<h1>les tops</h1>
+<h1>les stats</h1>
 <p id="etat" role="status"></p>
-<main class="tops" hidden>
+<main hidden>
+<dl class="chiffres"></dl>
+<div class="tops">
   <section class="titres" style="--places:3"><div class="tete"><h2>titres</h2><p></p></div><table></table></section>
+  <section class="ecoutes" style="--places:0"><div class="tete"><h2>écoutes</h2><p></p></div><table></table></section>
   <section class="pulls" style="--places:2"><div class="tete"><h2>pulls</h2><p></p></div><table></table></section>
+</div>
 </main>
 <script>
 const TITRES = ["intro", "vieux messages", "sidehustle", "buisness model", "l’appelduvide", "imperméable", "long fleuve", "sésame interlude", "dequoituparles!", "persephone"];
 const PULLS = [["noir", "Noir"], ["ecru", "Crème"], ["lueur", "Lueur"], ["fantome", "Fantôme"], ["manches", "Spirale aux bras"]];
-const LISTES = {
-  titre: { section: ".titres", places: 3, cles: TITRES.map((nom, k) => ({ cle: String(k + 1).padStart(2, "0"), nom, fond: `${k % 5 * 25}% ${k < 5 ? 0 : 100}%` })) },
-  design: { section: ".pulls", places: 2, cles: PULLS.map(([cle, nom], k) => ({ cle, nom, fond: `${k * 25}% 0` })) } };
-const etat = document.querySelector("#etat");
+const CLES_TITRES = TITRES.map((nom, k) => ({ cle: String(k + 1).padStart(2, "0"), nom, fond: `${k % 5 * 25}% ${k < 5 ? 0 : 100}%` }));
+const CLES_PULLS = PULLS.map(([cle, nom], k) => ({ cle, nom, fond: `${k * 25}% 0` }));
+const etat = document.querySelector("#etat"), fr = n => n.toLocaleString("fr-FR");
 const el = (nom, classe, texte, role) => { const e = document.createElement(nom); if (classe) e.className = classe; if (texte !== undefined) e.textContent = texte; if (role) e.setAttribute("role", role); return e; };
-const nombre = (classe, n) => el("td", classe + (n ? "" : " zero"), n.toLocaleString("fr-FR"), "cell");
+const nombre = (classe, n) => el("td", classe + (n ? "" : " zero"), fr(n), "cell");
+const duree = s => s < 60 ? `${s} s` : s < 3600 ? `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, "0")}` : `${Math.floor(s / 3600)} h ${String(Math.floor(s % 3600 / 60)).padStart(2, "0")}`;
 
-function montrer(type, votes, ecoutes) {
-  const { section, places, cles } = LISTES[type], s = document.querySelector(section), table = s.querySelector("table"), n = votes.votants?.[type] || 0;
-  const rangees = cles.map((c, k) => ({ ...c, k, pts: 0, un: 0, rangs: Array(places).fill(0), ...votes[type]?.[c.cle] })).sort((a, b) => b.pts - a.pts || b.un - a.un || a.k - b.k);
-  const haut = Math.max(1, rangees[0].pts);
-  const compte = s.querySelector(".tete p"); compte.replaceChildren(el("b", "", n.toLocaleString("fr-FR")), n > 1 ? " votants" : " votant");
-  table.setAttribute("role", "table"); table.setAttribute("aria-label", type === "titre" ? "Classement des titres" : "Classement des pulls");
+// un classement : une rangée par entrée, une barre faite d'une part par place (ou d'une seule pour les écoutes)
+function classer(classe, nom, cles, lire, { places = 0, unite, total, totalNom }) {
+  const s = document.querySelector("." + classe), table = s.querySelector("table");
+  const rangees = cles.map((c, k) => ({ ...c, k, ...lire(c.cle) })).sort((a, b) => b.pts - a.pts || (b.rangs[0] || 0) - (a.rangs[0] || 0) || a.k - b.k), haut = Math.max(1, rangees[0].pts);
+  if (totalNom) s.querySelector(".tete p").replaceChildren(el("b", "", fr(total)), " " + totalNom + (total > 1 ? "s" : ""));
+  table.setAttribute("role", "table"); table.setAttribute("aria-label", nom);
   const tete = el("tr", "", undefined, "row"); tete.append(el("th", "", "", "columnheader"), el("th", "", "", "columnheader"));
   for (let r = 1; r <= places; r++) { const t = el("th", "", undefined, "columnheader"), i = el("i"); i.style.setProperty("--c", `var(--p${r})`); t.append(i, String(r)); t.setAttribute("aria-label", `Fois à la place ${r}`); tete.append(t); }
-  tete.append(el("th", "", "points", "columnheader")); if (ecoutes) tete.append(el("th", "", "écoutes", "columnheader"));
+  tete.append(el("th", "", unite, "columnheader"));
   const thead = el("thead", "", undefined, "rowgroup"), corps = el("tbody", "", undefined, "rowgroup"); thead.append(tete);
   for (const r of rangees) {
     const tr = el("tr", r.pts ? "" : "rien", undefined, "row"), v = el("td", "vignette", "", "cell"), barre = el("td", "barre", "", "cell"); v.style.backgroundPosition = r.fond; v.setAttribute("aria-hidden", "true"); barre.setAttribute("aria-hidden", "true");
-    r.rangs.forEach((f, i) => { if (!f) return; const b = el("i"); b.style.cssText = `--c:var(--p${i + 1});width:${100 * f * (places - i) / haut}%`; barre.append(b); });
-    const nom = el("th", "nom", r.nom, "rowheader"); nom.scope = "row";
-    tr.append(v, nom, ...r.rangs.map(f => nombre("", f)), nombre("points", r.pts)); if (ecoutes) tr.append(nombre("ecoutes", ecoutes[r.cle] || 0)); tr.append(barre); corps.append(tr);
+    (places ? r.rangs.map((f, i) => f * (places - i)) : [r.pts]).forEach((p, i) => { if (!p) return; const b = el("i"); b.style.cssText = `--c:var(--p${i + 1});width:${100 * p / haut}%`; barre.append(b); });
+    const n = el("th", "nom", r.nom, "rowheader"); n.scope = "row";
+    tr.append(v, n, ...r.rangs.map(f => nombre("", f)), nombre("points", r.pts), barre); corps.append(tr);
   }
   table.replaceChildren(thead, corps);
 }
+function chiffre(nom, grand, ...details) { const d = el("div"); d.append(el("dt", "", nom), el("dd", "grand", grand), ...details.map(t => el("dd", "detail", t))); return d; }
+function montrer({ votes, ecoutes, sessions: { total, jour, pages } }) {
+  const lieux = [["showroom", "showroom"], ["liens", "page liens"], ["album", "ancien site"]].filter(([p]) => pages[p]), titreHaut = CLES_TITRES.reduce((a, b) => (ecoutes[b.cle] || 0) > (ecoutes[a.cle] || 0) ? b : a);
+  document.querySelector(".chiffres").replaceChildren(
+    chiffre("sessions", fr(total.n), ...(total.n ? [`${fr(jour)} en 24 h`, ...lieux.map(([p, n]) => `${n} ${fr(pages[p].n)}`)] : [])),
+    chiffre("temps moyen", total.n ? duree(total.moyenne) : "–", ...lieux.map(([p, n]) => `${n} ${duree(pages[p].moyenne)}`)),
+    chiffre("écoutes", fr(ecoutes.total), ...(ecoutes.total ? [titreHaut.nom + " en tête"] : [])));
+  const vote = (type, places) => cle => ({ pts: 0, rangs: Array(places).fill(0), ...votes[type][cle] });
+  classer("titres", "Classement des titres", CLES_TITRES, vote("titre", 3), { places: 3, unite: "points", total: votes.votants.titre, totalNom: "votant" });
+  classer("ecoutes", "Écoutes par titre", CLES_TITRES, cle => ({ pts: ecoutes[cle] || 0, rangs: [] }), { unite: "écoutes" });
+  classer("pulls", "Classement des pulls", CLES_PULLS, vote("design", 2), { places: 2, unite: "points", total: votes.votants.design, totalNom: "votant" });
+}
 async function lire() {
   try {
-    const [votes, stats] = await Promise.all(["votes", "stats"].map(async a => { const r = await fetch("../api/" + a); if (!r.ok) throw new Error(r.status); return r.json(); }));
-    montrer("titre", votes, stats.ecoutes); montrer("design", votes); document.querySelector("main").hidden = false; etat.textContent = "";
+    const r = await fetch("donnees"); if (r.status === 401) return location.reload(); if (!r.ok) throw new Error(r.status);
+    montrer(await r.json()); document.querySelector("main").hidden = false; etat.textContent = "";
   } catch (e) { etat.textContent = "Les chiffres n’arrivent pas, recharge la page."; }
 }
 lire(); document.addEventListener("visibilitychange", () => { if (!document.hidden) lire(); });
