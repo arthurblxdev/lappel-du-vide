@@ -1,4 +1,5 @@
 import * as THREE from "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.module.min.js";
+import { MeshoptDecoder } from "./meshopt.js";
 
 const $ = s => document.querySelector(s);
 const CALME = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -25,7 +26,10 @@ const ABOS = [
 const cle = k => String(k + 1).padStart(2, "0");
 // la même page sert le site (<html data-site> : votes dans la base D1, sons du site) et l'artefact (tout à côté d'elle, votes en aperçu)
 const SITE = "site" in document.documentElement.dataset;
-const SONS = SITE ? ["01-intro", "02-vieux-messages", "03-sidehustle", "04-buisness-model", "05-lappelduvide", "06-impermeable", "07-long-fleuve", "08-sesame-interlude", "09-dequoituparles", "10-persephone"].map(n => `../audio/${n}.mp3`) : TITRES.map((t, k) => `son/${cle(k)}.mp3`);
+const ICI = new URL(".", import.meta.url).href, RACINE = SITE ? new URL("../", ICI).href : ICI;      // le dossier de ce fichier, et celui du site
+// si la 3D ne démarre pas, le site de l'album prend le relais ; l'artefact, lui, l'écrit
+const secours = texte => { if (SITE) location.replace(RACINE + "album/"); else { etat.textContent = texte; $("#attente").style.pointerEvents = "none"; } };
+const SONS = SITE ? ["01-intro", "02-vieux-messages", "03-sidehustle", "04-buisness-model", "05-lappelduvide", "06-impermeable", "07-long-fleuve", "08-sesame-interlude", "09-dequoituparles", "10-persephone"].map(n => `${RACINE}audio/${n}.mp3`) : TITRES.map((t, k) => `son/${cle(k)}.mp3`);
 const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 /* ------------------------------------------------------------ chargement */
@@ -34,18 +38,20 @@ let reste = 0, total = 0;
 const avance = () => { total && (etat.textContent = `On allume les lumières, ${Math.round(100 * (1 - reste / total))} %`); };
 const suivre = p => { reste++; total++; return p.then(v => { reste--; avance(); return v; }); };
 const texLoader = new THREE.TextureLoader();
-const image = (f, couleur = true, repete = false) => suivre(texLoader.loadAsync("tex/" + f).then(t => {
+const image = (f, couleur = true, repete = false) => suivre(texLoader.loadAsync(ICI + "tex/" + f).then(t => {
   if (couleur) t.colorSpace = THREE.SRGBColorSpace;
   if (repete) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.anisotropy = 8;
-  if (PETIT && t.image.width > 2048) { const c = document.createElement("canvas"); c.width = c.height = 2048; c.getContext("2d").drawImage(t.image, 0, 0, 2048, 2048); t.image = c; }
   if (!couleur) { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; }
   return t;
 }));
 
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas: $("#salle"), antialias: true, powerPreference: "high-performance" }); }
-catch (e) { etat.textContent = "Ce navigateur n'affiche pas la 3D. L'album, lui, s'écoute avec le lien en haut."; $("#attente").style.pointerEvents = "none"; throw e; }
+catch (e) { secours("Ce navigateur n'affiche pas la 3D. L'album, lui, s'écoute avec le lien en haut."); throw e; }
+// un téléphone peut couper la 3D d'un onglet en arrière-plan : on attend d'être regardé, puis 4 s qu'elle revienne
+let perdu; const veiller = () => { clearTimeout(perdu); if (renderer.getContext().isContextLost() && !document.hidden) perdu = setTimeout(() => secours("La 3D s'est arrêtée. Recharge la page pour revenir."), 4000); };
+renderer.domElement.addEventListener("webglcontextlost", veiller); renderer.domElement.addEventListener("webglcontextrestored", veiller); document.addEventListener("visibilitychange", veiller);
 renderer.toneMapping = THREE.AgXToneMapping;
 renderer.toneMappingExposure = 1.65;
 let ratio = Math.min(devicePixelRatio || 1, PETIT ? 1.75 : 2);
@@ -153,22 +159,24 @@ const CREME = new THREE.Color().setRGB(.83, .86, .90, THREE.LinearSRGBColorSpace
 const groupes = { bustes: {}, pochettes: {} };
 const miroirs = new THREE.Group();
 
-function attribut(buf, T, off, n, taille, norme) { return new THREE.BufferAttribute(new T(buf, off, n * taille), taille, norme); }
+// une liste de valeurs serrée (tools/serrer-mailles.mjs) : place et longueur dans le paquet, n éléments de s octets
+function deplier(buf, [off, long], n, s, T, mode = "ATTRIBUTES") { const o = new Uint8Array(n * s); MeshoptDecoder.decodeGltfBuffer(o, n, s, buf.subarray(off, off + long), mode); return new T(o.buffer); }
+const attribut = (buf, T, p, n, s, taille) => new THREE.BufferAttribute(deplier(buf, p, n, s, T), taille, true);
 
 function batir(S, buf, tex) {
   for (const d of S.mailles) {
     const m = S.matieres[d.matiere], r = REGLE[d.matiere] || {};
     const g = new THREE.BufferGeometry(), carte = d.groupe !== "sommets";
-    g.setAttribute("position", attribut(buf, Uint16Array, d.pos, d.nv, 4, true));
-    g.setAttribute("uv", attribut(buf, Uint16Array, d.uv, d.nv, 2, true));
-    g.setAttribute("normal", attribut(buf, Int8Array, d.nor, d.nv, 4, true));
-    if (carte) g.setAttribute("lum", attribut(buf, Uint16Array, d.lum, d.nv, 2, true));
+    g.setAttribute("position", attribut(buf, Uint16Array, d.pos, d.nv, 8, 4));
+    g.setAttribute("uv", attribut(buf, Uint16Array, d.uv, d.nv, 4, 2));
+    g.setAttribute("normal", attribut(buf, Int8Array, d.nor, d.nv, 4, 4));
+    if (carte) g.setAttribute("lum", attribut(buf, Uint16Array, d.lum, d.nv, 4, 2));
     else {
-      const ib = new THREE.InterleavedBuffer(new Uint8Array(buf, d.lum, d.nv * d.nl), d.nl);
+      const ib = new THREE.InterleavedBuffer(deplier(buf, d.lum, d.nv, d.nl, Uint8Array), d.nl);
       g.setAttribute("lum", new THREE.InterleavedBufferAttribute(ib, 4, 0, true));
       if (d.nl === 8) g.setAttribute("lumB", new THREE.InterleavedBufferAttribute(ib, 4, 4, true));
     }
-    g.setIndex(new THREE.BufferAttribute(d.i32 ? new Uint32Array(buf, d.idx, d.ni) : new Uint16Array(buf, d.idx, d.ni), 1));
+    g.setIndex(new THREE.BufferAttribute(d.i32 ? deplier(buf, d.idx, d.ni, 4, Uint32Array, "TRIANGLES") : deplier(buf, d.idx, d.ni, 2, Uint16Array, "TRIANGLES"), 1));
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 50);
     const defs = {}; if (carte) defs.CARTE = 1; if (d.nl === 8) defs.DEMI = 1;
     let img = m.image && tex[d.matiere], cas = [0, 0, 1, 1], teinte = m.teinte;
@@ -241,7 +249,7 @@ function poserDisques(S, tex) {
   geant.position.set(gx, gz, -gy + .014);
   const tranche = new THREE.Mesh(new THREE.CylinderGeometry(gr, gr, .014, 128, 1, true), new THREE.MeshBasicMaterial({ color: "#050408" }));
   tranche.rotation.x = Math.PI / 2; tranche.position.set(gx, gz, -gy + .007); tranche.renderOrder = 2; scene.add(tranche);
-  if (!PETIT) { const m = geant.material.clone(); m.uniforms.uMir.value = 1; m.uniforms.uA = geant.material.uniforms.uA; m.uniforms.uForce = partage.uForce; m.uniforms.uHalo = partage.uHalo; m.uniforms.uImage.value = tex.disque; m.side = THREE.DoubleSide; const q = new THREE.Mesh(geant.geometry, m); q.position.copy(geant.position); q.frustumCulled = false; q.renderOrder = 0; scene.add(q); }
+  if (!PETIT) { const m = geant.material.clone(); m.uniforms.uMir.value = 1; m.uniforms.uA = geant.material.uniforms.uA; m.uniforms.uForce = partage.uForce; m.uniforms.uHalo = partage.uHalo; for (const n in m.uniforms) if (m.uniforms[n].value?.isTexture) m.uniforms[n].value = geant.material.uniforms[n].value; m.side = THREE.DoubleSide; const q = new THREE.Mesh(geant.geometry, m); q.position.copy(geant.position); q.frustumCulled = false; q.renderOrder = 0; scene.add(q); }
   const [px, py, pz, pr] = S.reperes.petit;
   petit = disque(pr, tex.disque, { plein: 0, label: .34, lum: .9, rond: tex.album, l1: [1, 2.8, -.5], l2: [.9, 2.8, .5] });
   petit.rotation.x = -Math.PI / 2; petit.position.set(px, pz + .001, -py);
@@ -320,7 +328,7 @@ async function envoyer(type) {
   try {
     let top; do {
       top = votes.moi[type];
-      const r = await fetch("../api/votes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type, votant, top }) }); if (!r.ok) throw new Error(r.status);
+      const r = await fetch(RACINE + "api/votes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type, votant, top }) }); if (!r.ok) throw new Error(r.status);
       votes.n = await r.json(); votes.recu[type] = top;
     } while (top !== votes.moi[type]);
   } catch (e) { votes.moi[type] = votes.recu[type]; garde.ecrire("tops", JSON.stringify(votes.moi)); signaler("Le vote n'est pas passé, réessaie"); }
@@ -336,7 +344,7 @@ function montrerVotes() {
   etiquettes.forEach(e => e.peindre());
 }
 async function ouvrirVotes() {
-  if (SITE) { try { const r = await fetch("../api/votes"); if (!r.ok) return; votes.n = await r.json(); } catch (e) { return; } }      // sans la base (copie GitHub Pages), pas de votes affichés
+  if (SITE) { try { const r = await fetch(RACINE + "api/votes"); if (!r.ok) return; votes.n = await r.json(); } catch (e) { return; } }      // sans la base (copie GitHub Pages), pas de votes affichés
   votes.actif = true; montrerVotes();
 }
 const TACTILE = matchMedia("(hover: none)").matches;
@@ -365,13 +373,20 @@ const suivant = () => jouer((piste + 1) % 10);
 son.onplay = son.onpause = () => { document.body.classList.toggle("joue", !son.paused); $("#lire").setAttribute("aria-label", son.paused ? "Lecture" : "Pause"); };
 son.onended = suivant;
 let glisse = false;
-son.ontimeupdate = () => { if (glisse || !son.duration) return; const p = son.currentTime / son.duration; $("#barre").value = p * 1000; $("#barre").style.setProperty("--p", p * 100 + "%"); $("#ou").textContent = mmss(son.currentTime); };
+// une écoute : 30 s de lecture effective d'un titre, une fois par titre et par visite ; même compteur que le site de l'album (functions/api/stats.js)
+const ecoutees = {}; let vuA = 0;
+function compter() {
+  const d = son.currentTime - vuA; vuA = son.currentTime; if (!SITE || son.paused || piste < 0 || d <= 0 || d > 2 || ecoutees[piste] >= 30) return;
+  if ((ecoutees[piste] = (ecoutees[piste] || 0) + d) >= 30) fetch(RACINE + "api/stats", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "ecoute", cle: cle(piste) }) }).catch(() => {});
+}
+son.ontimeupdate = () => { compter(); if (glisse || !son.duration) return; const p = son.currentTime / son.duration; $("#barre").value = p * 1000; $("#barre").style.setProperty("--p", p * 100 + "%"); $("#ou").textContent = mmss(son.currentTime); };
 $("#barre").oninput = e => { glisse = true; e.target.style.setProperty("--p", e.target.value / 10 + "%"); if (son.duration) $("#ou").textContent = mmss(e.target.value / 1000 * son.duration); };
 $("#barre").onchange = e => { glisse = false; if (son.duration) son.currentTime = e.target.value / 1000 * son.duration; };
 $("#lire").onclick = basculer; $("#quoi").onclick = () => ecouter(Math.max(0, piste)); $("#suivant").onclick = suivant;
 const ouvrir = o => { liste.hidden = !o; $("#ouvre").setAttribute("aria-expanded", o); };
 $("#ouvre").onclick = () => ouvrir(liste.hidden);
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => { aller(b.dataset.vue); try { history.replaceState(null, "", "#" + b.dataset.vue); } catch (e) {} });
+$("#maison").onclick = e => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); aller("salle"); try { history.replaceState(null, "", location.pathname + location.search); } catch (x) {} };
 addEventListener("hashchange", () => { const n = location.hash.slice(1); if (ENDROITS.includes(n)) aller(n); });
 
 /* ------------------------------------------------------------ ce qu'on accroche en plus : étiquettes de vote, liens d'abonnement */
@@ -456,7 +471,7 @@ function poserFiches() {
    La salle se tamise ; l'objet 3D du titre (items-3d/, le verso des cartes du livret) et les paroles sont projetés sur le
    mur. On fait tourner l'objet en glissant, un clic dessus met en pause. Les vers défilent calés sur les horodatages faits
    à la main ; un clic sur un vers y déplace la lecture, un clic à côté ramène aux vinyles. */
-const SOURCES = SITE ? { socle: "../js/item-3d.js", objets: "../items-3d/", paroles: "../assets/brief/paroles.md", temps: "../assets/brief/horodatage.json" } : { socle: "item-3d.js", objets: "items-3d/", paroles: "paroles.md", temps: "horodatage.json" };
+const SOURCES = SITE ? { socle: RACINE + "js/item-3d.js", objets: RACINE + "items-3d/", paroles: RACINE + "assets/brief/paroles.md", temps: RACINE + "assets/brief/horodatage.json" } : { socle: "item-3d.js", objets: "items-3d/", paroles: "paroles.md", temps: "horodatage.json" };
 const ecoute = { k: -1, a: 0, vers: [], haut: 0, defile: 0, cur: -1, tv: 0, la: 0, col: 1280, touches: [], paroles: null, temps: {}, charge: null, but: [0, 0], tour: [0, 0], fin: 1, lent: 0, nb: 0 };
 const PLEIN = `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }`;
 const script = src => new Promise(f => { const b = document.createElement("script"); b.src = src; b.onload = b.onerror = f; document.head.append(b); });
@@ -668,16 +683,27 @@ function image_(t) {
 
 /* ------------------------------------------------------------ en route */
 const textures = {};
-function octets(t) { const b = atob(t), o = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) o[i] = b.charCodeAt(i); return o.buffer; }
+function octets(t) { const b = atob(t), o = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) o[i] = b.charCodeAt(i); return o; }
+// la salle s'ouvre avec des images légères ; les grandes arrivent une par une derrière, celles de l'endroit où l'on est d'abord
+const GRANDES = { disque: ["disque", 1], tissu_noir: ["teinture_noir", 1], tissu_ecru: ["teinture_ecru", 1], tissu_lueur: ["teinture_lueur", 1], tissu_manches: ["teinture_manches", 1], tissu_fantome: ["teinture_fantome", 1], album: ["album"], pochettes: ["pochettes"], tapis: ["tapis"] };
+async function affiner() {
+  if (navigator.connection?.saveData) return;
+  const tri = n => +(vue === "vinyles" ? !/^(pochettes|album)/.test(n) : vue !== "salle" && !/^tissu/.test(n));
+  for (const n of Object.keys(GRANDES).sort((a, b) => tri(a) - tri(b))) {
+    const [f, deux] = GRANDES[n], t = textures[n];
+    try { const { image } = await texLoader.loadAsync(ICI + "tex/" + f + (PETIT && deux ? "-2" : "") + ".webp"); await image.decode(); t.image = image; t.dispose(); t.needsUpdate = true; } catch (e) {}      // sinon la petite reste
+  }
+}
 async function ouvrirSalle() {
-  const noms = { mur: ["mur.webp", 1, 1], sol: ["sol.webp", 1, 1], bois: ["bois.webp", 1, 1], tapis: ["tapis.webp", 1], tissu_noir: ["teinture_noir.webp", 1], tissu_ecru: ["teinture_ecru.webp", 1], tissu_lueur: ["teinture_lueur.webp", 1], tissu_fantome: ["teinture_fantome.webp", 1], tissu_manches: ["teinture_manches.webp", 1], pochettes: ["pochettes.webp", 1], album: ["album.webp", 1], disque: ["disque.webp", 1],
+  const noms = { mur: ["mur.webp", 1, 1], sol: ["sol.webp", 1, 1], bois: ["bois.webp", 1, 1], tapis: ["tapis-1.webp", 1], tissu_noir: ["teinture_noir-1.webp", 1], tissu_ecru: ["teinture_ecru-1.webp", 1], tissu_lueur: ["teinture_lueur-1.webp", 1], tissu_fantome: ["teinture_fantome-1.webp", 1], tissu_manches: ["teinture_manches-1.webp", 1], pochettes: ["pochettes-1.webp", 1], album: ["album-1.webp", 1], disque: ["disque-1.webp", 1],
     salle_base: ["lum_salle_base.webp"], salle_anneau: ["lum_salle_anneau.webp"], meubles_base: ["lum_meubles_base.webp"], meubles_anneau: ["lum_meubles_anneau.webp"] };
-  const lire = f => suivre(fetch(f).then(r => { if (!r.ok) throw new Error(f + " " + r.status); return r; }));
+  const lire = f => suivre(fetch(ICI + f).then(r => { if (!r.ok) throw new Error(f + " " + r.status); return r; }));
   const [S, buf] = await Promise.all([lire("salle.json").then(r => r.json()), lire("mailles.json").then(r => r.json()).then(j => octets(j.octets)), ...Object.entries(noms).map(([n, [f, c, w]]) => image(f, !!c, !!w).then(t => { textures[n] = t; }))]);
   batir(S, buf, textures); preparerSkins(S); poserDisques(S, textures); await peindreAbos(); poserFiches(); poserCibles(S); monterEcoute();
   cadrer(); aller(ENDROITS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "salle", true);
   if (!CALME && vue === "salle") { cam.pos.z += .9; cam.pos.y -= .15; cam.fov += 6; }
   addEventListener("resize", cadrer); ouvrirVotes();
-  renderer.compile(scene, camera); requestAnimationFrame(t => { avant = t; image_(t); $("#attente").classList.add("fini"); });
+  renderer.compile(scene, camera); clearTimeout(lent0); requestAnimationFrame(t => { avant = t; image_(t); $("#leger").hidden = true; $("#attente").classList.add("fini"); setTimeout(affiner, 900); });
 }
-ouvrirSalle().catch(e => { console.error(e); etat.textContent = "La salle n'a pas chargé. Recharge la page pour réessayer."; });
+const lent0 = setTimeout(() => { $("#leger").hidden = !SITE; }, 9000);      // connexion lente : on propose les plateformes
+ouvrirSalle().catch(e => { console.error(e); secours("La salle n'a pas chargé. Recharge la page pour réessayer."); });

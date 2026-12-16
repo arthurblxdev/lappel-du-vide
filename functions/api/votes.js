@@ -1,8 +1,9 @@
 // Fonction Cloudflare Pages : les tops du showroom (showroom/), dans la base D1 du projet (binding DB, wrangler.toml).
 // Chaque visiteur compose son top 3 des titres et son top 2 des pulls, dans l’ordre, pas plus.
-//   GET  /api/votes                          → { design: { lueur: { n, pts, un }, … }, titre: { "01": { … }, … } }
+//   GET  /api/votes                          → { design: { lueur: { n, pts, un, rangs }, … }, titre: { "01": { … }, … }, votants: { design, titre } }
 //   POST /api/votes { type, votant, top }    → même réponse ; top est la liste ordonnée des clés, elle remplace la précédente
-// n : dans combien de tops ; un : combien de fois en top 1 ; pts : 3, 2, 1 pour un titre et 2, 1 pour un pull.
+// n : dans combien de tops ; un : combien de fois en top 1 ; pts : 3, 2, 1 pour un titre et 2, 1 pour un pull ;
+// rangs : combien de fois à chaque place ; votants : combien de personnes ont un top. La page stats/ affiche tout ça.
 // Le votant est un identifiant tiré au hasard par le navigateur, sans rien de personnel. La table est créée au
 // premier appel s’il le faut.
 const CLES = {
@@ -18,12 +19,16 @@ async function preparer(db) {
   prete = true;
 }
 async function lire(db) {
-  const { results } = await db.prepare('SELECT type, cle, rang, COUNT(*) AS n FROM tops GROUP BY type, cle, rang').all();
-  const out = { design: {}, titre: {} };
-  for (const r of results) {
+  const [places, gens] = await db.batch([
+    db.prepare('SELECT type, cle, rang, COUNT(*) AS n FROM tops GROUP BY type, cle, rang'),
+    db.prepare('SELECT type, COUNT(DISTINCT votant) AS n FROM tops GROUP BY type'),
+  ]);
+  const out = { design: {}, titre: {}, votants: { design: 0, titre: 0 } };
+  for (const r of gens.results) if (Object.hasOwn(CLES, r.type)) out.votants[r.type] = r.n;
+  for (const r of places.results) {
     if (!CLES[r.type] || !CLES[r.type].includes(r.cle)) continue;
-    const c = (out[r.type][r.cle] ||= { n: 0, pts: 0, un: 0 });
-    c.n += r.n; c.pts += r.n * (PLACES[r.type] + 1 - r.rang); if (r.rang === 1) c.un += r.n;
+    const c = (out[r.type][r.cle] ||= { n: 0, pts: 0, un: 0, rangs: Array(PLACES[r.type]).fill(0) });
+    c.n += r.n; c.pts += r.n * (PLACES[r.type] + 1 - r.rang); if (r.rang === 1) c.un += r.n; c.rangs[r.rang - 1] += r.n;
   }
   return out;
 }

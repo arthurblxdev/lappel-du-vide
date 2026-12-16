@@ -121,7 +121,7 @@ function updateFlipAll() { setVide($('flip-all'), allFlipped() ? 'remonter la po
 function renderTracklist() {
   const list = $('tracklist');
   TRACKS.forEach(t => {
-    const a = document.createElement('a'); a.className = 'track vide-hote'; a.href = '#pochette';
+    const a = document.createElement('a'); a.className = 'track vide-hote'; a.href = 'album/#pochette';
     a.innerHTML = `<span class="track-n">${t.n}</span><span class="track-title vide" style="--v-survol:${t.coupe}">${videHTML(t.title)}</span>`
       + `<span class="track-dur"><span class="track-coupe">${t.coupeNom}</span><span>${t.dur}</span></span>`;
     a.addEventListener('click', e => { e.preventDefault(); openPlayer(t.i, rectOf(t.n, a)); });

@@ -4,265 +4,107 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>l’appel du vide — liens</title>
-<meta name="description" content="l’appel du vide, l’album de Lev × Simard — 11 décembre 2026.">
-<meta name="theme-color" content="#07060C">
+<meta name="description" content="l’appel du vide, l’album de Lev × Simard : où l’écouter.">
+<meta name="theme-color" content="#0B0912">
 <meta property="og:type" content="website">
 <meta property="og:title" content="l’appel du vide — Lev × Simard">
-<meta property="og:description" content="11 décembre 2026.">
+<meta property="og:description" content="L’album, sur toutes les plateformes.">
 <meta property="og:url" content="https://lappelduvide.pages.dev/liens/">
 <meta property="og:image" content="https://lappelduvide.pages.dev/assets/pochette-titre.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="1200">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:,">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&display=swap">
 <link rel="preload" href="../fonts/vide-base.otf" as="font" type="font/otf" crossorigin>
-<!-- Page de liens pour la bio Instagram. Même écriture que le site (css/site.css) : nuit, rivière de paroles,
-     et les liens posés comme la liste des titres — des lignes entre deux filets, le mot en « Vide »
-     (base au repos, horizon au survol), la plateforme en petit à droite. Pas de cadre, pas de bouton. -->
+<link rel="preload" href="../fonts/vide-vertige.otf" as="font" type="font/otf" crossorigin>
+<!-- Page de liens pour la bio Instagram : le meuble des vinyles du showroom, pris de face dans la vraie salle 3D :
+     une simple image, donc une page légère. Les plateformes sont des étiquettes en papier posées sur la façade,
+     placées en pourcentage de l’image ; le rond central du disque tourne par-dessus, dans la perspective du plateau. -->
 <style>
-@font-face { font-family: 'Vide Base'; src: url(../fonts/vide-base.otf) format('opentype'); font-display: swap; }
-@font-face { font-family: 'Vide Horizon'; src: url(../fonts/vide-horizon.otf) format('opentype'); font-display: swap; }
-@font-face { font-family: 'Vide Vertige'; src: url(../fonts/vide-vertige.otf) format('opentype'); font-display: swap; }
-
-:root {
-  --nuit: #07060C; --or: #E0A33A;
-  --ink: #F6EEDF; --quote: #CFC4AE; --meta: #8F86B0; --trait: #2A2338;
-  --texte: 'Bricolage Grotesque', sans-serif;
-  --vide-base: 'Vide Base', 'Bricolage Grotesque', sans-serif;
-  --vide-horizon: 'Vide Horizon', 'Bricolage Grotesque', sans-serif;
+@font-face{font-family:"Vide Base";src:url(../fonts/vide-base.otf) format("opentype");font-display:swap}
+@font-face{font-family:"Vide Vertige";src:url(../fonts/vide-vertige.otf) format("opentype");font-display:swap}
+:root{--nuit:#0B0912;--encre:#1A1424;--papier:#F6EEDF;--sable:#CFC4AE}
+*{box-sizing:border-box;margin:0}
+html{background:var(--nuit);color-scheme:dark}
+body{position:relative;display:flow-root;min-height:100svh;overflow-x:clip;color:var(--papier);font-family:"Vide Base","Arial Narrow",sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}
+/* la scène : toujours au format de l’image ; si l’écran est court, on rogne d’abord le haut (les pochettes du mur) */
+.scene{position:relative;--l:100vw;--h:calc(var(--l)*1557/720);width:var(--l);height:var(--h);container-type:inline-size;--m:clamp(var(--h)*-.2,100svh - var(--h),0px);margin:var(--m) auto 0}
+.scene picture,.scene img{display:block;width:100%;height:100%}
+.ombre{position:absolute;inset:0;pointer-events:none;background:linear-gradient(#0B091200 90%,#0B0912b3 96%,#0B0912)}
+/* le haut s’assombrit sous le titre, mais derrière l’enseigne */
+.ombre::before{content:"";position:absolute;left:0;right:0;top:calc(var(--m)*-1);height:160px;background:linear-gradient(#0B0912e6,#0B0912a6 52%,#0B091200)}
+.entree{position:absolute;left:0;right:0;top:0;height:56%}
+.titre{position:absolute;z-index:1;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 14px) 16px 40px;pointer-events:none}
+h1{font:400 min(10.4vw,64px)/1.1 "Vide Vertige","Arial Narrow",sans-serif;letter-spacing:-.005em}
+h1 small{display:block;font:400 min(4.5vw,24px)/1.2 "Vide Base","Arial Narrow",sans-serif;color:var(--sable)}
+.plateau{position:absolute;left:0;top:0;width:1000px;height:0;transform-origin:0 0;transform:scale(var(--k,0));pointer-events:none}
+.plateau div{width:200px;height:200px;transform-origin:0 0;transform:matrix3d(0.6502,0,0,0,-0.06607851,0.05709688,0,-0.0001560754,0,0,1,0,721.94,960.9675,0,1)}
+.plateau i{display:block;width:100%;height:100%;border-radius:50%;background:radial-gradient(circle,#CFC9BA 0 3.6%,#0000 4.4%),url(rond.webp) center/cover;animation:tourne 1.8s linear infinite}
+@keyframes tourne{to{transform:rotate(1turn)}}
+.plateformes{position:absolute;left:5%;right:5%;top:58.4%;height:32%;padding:0;list-style:none;display:grid;grid-auto-rows:1fr;gap:2cqw}
+.plateformes a{display:flex;align-items:center;gap:3.6cqw;height:100%;padding:0 4.6cqw;border-radius:1cqw;color:var(--encre);font-size:7cqw;line-height:1;
+  background:linear-gradient(100deg,#F3EADA,#EADFCB);box-shadow:0 .2cqw 0 #fff6 inset,0 .3cqw .5cqw #2a0f0066,0 2cqw 3cqw -1.2cqw #2a0f00b0;transition:transform .25s cubic-bezier(.2,.7,.2,1),box-shadow .25s,background-color .25s}
+.plateformes li:nth-child(odd) a{rotate:-.35deg}.plateformes li:nth-child(even) a{rotate:.3deg}
+.plateformes svg{width:7.4cqw;height:7.4cqw;flex:none;color:inherit}
+.plateformes span{padding-top:.17em}
+.plateformes a::after{content:"→";margin-left:auto;padding-top:.1em;font-size:.82em;color:#1A14248c;transition:transform .25s,color .25s}.plateformes a:hover::after{color:var(--encre);transform:translateX(1cqw)}
+.plateformes a:hover,.plateformes a:focus-visible{transform:translateY(-.8cqw);box-shadow:0 .2cqw 0 #fff6 inset,0 .4cqw .8cqw #2a0f0066,0 3.4cqw 4cqw -1.6cqw #2a0f00c0}
+.plateformes a:active{transform:translateY(.2cqw)}
+:focus-visible{outline:3px solid #E0A33A;outline-offset:3px}
+.sol{position:absolute;left:5%;right:5%;top:92.6%;display:grid;justify-items:center;gap:1.6cqw;text-align:center}
+/* l’entrée du showroom : une enseigne allumée au mur, avec la vraie salle dedans */
+.porte{position:absolute;left:47.4%;right:4.6%;top:26.4%;height:15.6%;display:flex;flex-direction:column;border-radius:1.2cqw;overflow:hidden;background:#F2C164;color:var(--encre);
+  box-shadow:0 0 0 .7cqw #F2C164,0 0 10cqw .5cqw #F2A64573,0 3cqw 4cqw -.5cqw #14060cb3;transition:box-shadow .25s,transform .25s cubic-bezier(.2,.7,.2,1)}
+.porte img{flex:1;min-height:0;object-fit:cover}
+.porte span{flex:none;padding:1.5cqw 0 .9cqw;text-align:center;white-space:nowrap;font:400 5.6cqw/1.1 "Vide Vertige","Arial Narrow",sans-serif}
+.porte b{font-weight:400}
+.porte:hover,.porte:focus-visible{transform:scale(1.02);box-shadow:0 0 0 .7cqw #F2C164,0 0 14cqw 1.5cqw #F2A645a6,0 3cqw 4cqw -.5cqw #14060cb3}
+.porte:active{transform:none}
+.autres{display:flex;gap:7cqw;font-size:4.8cqw;color:var(--sable)}.autres a{padding:2.4cqw 0;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.28em}.autres a:hover{color:var(--papier)}
+/* écran large : le meuble entier, les étiquettes côte à côte sur la façade */
+@media (min-aspect-ratio:5/4){
+  .scene{--l:max(100vw,100svh*2.5/1.56);--h:calc(var(--l)*1.56/2.5);--m:clamp(var(--h)*-.13,(100svh - var(--h))*.6,0px);margin:var(--m) 0 0 calc((100vw - var(--l))/2)}
+  .ombre{background:linear-gradient(#0B091200 78%,#0B091280 92%,#0B0912b3),radial-gradient(ellipse 75% 85% at 50% 52%,#0B091200 55%,#0B091280)}
+  .titre{padding:20px 24px 60px}h1{font-size:clamp(34px,4.6vw,60px);line-height:1.12}h1 small{font-size:18px;margin-top:2px}
+  .plateau div{transform:matrix3d(0.18725,0,0,0,-0.0782479,0.02864121,0,-0.0001564925,0,0,1,0,494.13,197.9219,0,1)}
+  .plateformes{left:15%;right:15%;top:51.5%;height:20%;grid:1fr/repeat(5,1fr);gap:1.5cqw}
+  .plateformes a{flex-direction:column;justify-content:center;gap:1cqw;padding:0 .4cqw;border-radius:.35cqw;font-size:1.85cqw;box-shadow:0 .06cqw 0 #fff6 inset,0 .1cqw .2cqw #2a0f0066,0 .7cqw 1cqw -.4cqw #2a0f00b0}
+  .plateformes a:hover,.plateformes a:focus-visible{transform:translateY(-.35cqw);box-shadow:0 .06cqw 0 #fff6 inset,0 .15cqw .3cqw #2a0f0066,0 1.2cqw 1.4cqw -.6cqw #2a0f00c0}
+  .plateformes a::after{content:none}.plateformes svg{width:3.4cqw;height:3.4cqw}
+  .porte{left:40.8%;right:auto;width:31.4%;top:13.7%;height:12.4%;flex-direction:row;border-radius:.4cqw;box-shadow:0 0 0 .25cqw #F2C164,0 0 4cqw .2cqw #F2A64573,0 1cqw 1.4cqw -.2cqw #14060cb3}
+  .porte:hover,.porte:focus-visible{box-shadow:0 0 0 .25cqw #F2C164,0 0 6cqw .6cqw #F2A645a6,0 1cqw 1.4cqw -.2cqw #14060cb3}
+  .porte img{width:0}.porte span{display:grid;align-content:center;padding:.4cqw 1.5cqw 0;text-align:left;font-size:2.7cqw}.porte b{display:block}
+  .sol{top:85.5%}.autres{font-size:1.35cqw;gap:2.4cqw}.autres a{padding:.6cqw 0}
 }
-*, *::before, *::after { box-sizing: border-box; }
-html { background: var(--nuit); color-scheme: dark; }
-body {
-  margin: 0; min-height: 100vh; min-height: 100dvh; color: var(--ink); background: transparent;
-  font-family: var(--texte); font-synthesis: none; -webkit-font-smoothing: antialiased; overflow-x: hidden;
-}
-a { color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
-
-/* le ciel de nuit et la rivière de paroles (css/site.css) */
-.ciel { position: fixed; inset: 0; z-index: 0; pointer-events: none;
-  background: radial-gradient(ellipse 90% 45% at 50% 108%, rgba(94,63,179,.45), rgba(7,6,12,0) 70%), var(--nuit); }
-.river { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
-.river-tex { position: absolute; left: 50%; top: 50%; width: 175vmax; height: 175vmax; margin: -87.5vmax 0 0 -87.5vmax;
-  background-size: 100% 100%; opacity: 0; transition: opacity 2s ease; animation: riverSpin 320s linear infinite; will-change: transform; }
-.river-tex.is-on { opacity: 1; }
-.river-scrim { position: absolute; inset: 0; background: radial-gradient(ellipse 70% 55% at 50% 45%, rgba(7,6,12,.82), rgba(7,6,12,.1) 100%); }
-@keyframes riverSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-
-.page {
-  position: relative; z-index: 1; width: 100%; max-width: 440px; margin: 0 auto;
-  padding: max(40px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom));
-  display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh;
-}
-
-.pochette { display: block; width: 100%; aspect-ratio: 1; }
-.pochette img { display: block; width: 100%; height: 100%; object-fit: cover; }
-/* La pochette sort du fond : halo or et violet tiré de l'image, reflet qui passe,
-   et elle s'incline vers le doigt ou la souris. */
-.pochette { position: relative; border-radius: 6px; transform: perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));
-  transition: transform .5s cubic-bezier(.2,.7,.2,1); z-index: 1; }
-.pochette img { border-radius: 6px; position: relative; z-index: 1;
-  box-shadow: 0 0 0 1px rgba(255,255,255,.06), 0 18px 40px -10px rgba(0,0,0,.85), 0 30px 70px -20px rgba(224,163,58,.45), 0 -10px 60px -20px rgba(120,80,220,.5); }
-.pochette::before { content: ""; position: absolute; inset: -4% -3% -6%; z-index: 0; border-radius: 24px;
-  background: linear-gradient(180deg, rgba(140,90,240,.75), rgba(110,70,210,.55) 55%, rgba(224,163,58,.75));
-  filter: blur(26px); animation: halo 7s ease-in-out infinite; }
-.pochette::after { content: ""; position: absolute; inset: 0; z-index: 2; border-radius: 6px; pointer-events: none;
-  background: linear-gradient(115deg, transparent 35%, rgba(255,240,210,.16) 48%, transparent 60%) no-repeat;
-  background-size: 250% 100%; animation: reflet 9s ease-in-out infinite; mix-blend-mode: screen; }
-@keyframes halo { 0%,100% { opacity: .75; scale: 1; } 50% { opacity: 1; scale: 1.06; } }
-@keyframes reflet { 0%,55% { background-position: 130% 0; } 85%,100% { background-position: -30% 0; } }
-.date { margin: 18px 0 0; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--meta); }
-
-/* les liens : la liste des titres du site (.track) */
-.liens { list-style: none; margin: 28px 0 0; padding: 0; border-bottom: 1px solid var(--trait); }
-.lien {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: baseline;
-  padding: 6px 0 2px; border-top: 1px solid var(--trait); outline: none;
-}
-.lien-mot { font-size: clamp(30px, 8.6vw, 38px); line-height: 1.5; letter-spacing: -.01em; color: var(--ink); }
-.lien-ou { font-size: 15px; font-variant-numeric: tabular-nums; color: var(--meta); white-space: nowrap; }
-.lien.album .lien-mot { color: var(--or); }
-.lien.album { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0 12px; }
-.lien.album .cta { color: var(--or); font-weight: 600; }
-.logo-nom { width: 26px; height: 26px; flex: none; color: var(--or); }
-.lien-ou .logo { width: 1.15em; height: 1.15em; vertical-align: -0.2em; margin-right: 0.45em; }
-
-/* le mot en Vide : base au repos, horizon au survol (css/site.css, .vide) */
-.vide { display: inline-grid; }
-.vide > span { grid-area: 1 / 1; transition: opacity .45s ease; }
-.v-repos { font-family: var(--vide-base); }
-.v-survol { font-family: var(--vide-horizon); opacity: 0; }
-.lien:is(:hover, :focus-visible) .v-repos { opacity: 0; }
-.lien:is(:hover, :focus-visible) .v-survol { opacity: 1; }
-
-.pied { margin-top: auto; padding-top: 36px; font-size: 15px; font-weight: 500; color: var(--meta); font-variant-numeric: tabular-nums; }
-
-/* téléphone : la pochette reste carrée et entière, la page défile si besoin.
-   Les mots rétrécissent pour tenir sur une ligne. */
-@media (max-width: 560px) {
-  .page { padding-top: max(20px, env(safe-area-inset-top)); }
-  .liens { margin-top: 18px; }
-  .lien { gap: 12px; padding: 4px 0 1px; }
-  .lien-mot { font-size: clamp(25px, 7.5vw, 32px); }
-  .lien-ou { font-size: 13px; }
-  .pied { padding-top: 22px; font-size: 13px; }
-}
-
-@media (prefers-reduced-motion: reduce) { .river-tex, .pochette, .pochette::before, .pochette::after { animation: none; } .pochette { transform: none; } }
+@media (prefers-reduced-motion:reduce){.plateau i{animation:none}*{transition-duration:.01s!important}}
 </style>
 </head>
 <body>
-
-<div class="ciel" aria-hidden="true"></div>
-<div class="river" aria-hidden="true">
-  <div class="river-tex" id="river-tex"></div>
-  <div class="river-scrim"></div>
-</div>
-
-<main class="page">
-  <a class="pochette" href="https://lappelduvide.pages.dev/" aria-label="Le site de l’album">
-    <img src="../assets/pochette.webp" width="1200" height="1200" alt="Pochette de l’album l’appel du vide : un vortex de paroles or et violet">
-  </a>
-
-
-  <ul class="liens">
-    <li><a class="lien album" href="https://open.spotify.com/album/352DXwfiMaTFa6NeifkZzU">
-      <svg class="logo logo-nom" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg><span class="lien-mot vide"><span class="v-repos">spotify</span><span class="v-survol" aria-hidden="true">spotify</span></span>
-      <span class="lien-ou cta">écouter →</span>
-    </a></li>
-    <li><a class="lien album" href="https://music.apple.com/fr/album/lappel-du-vide/6834194801">
-      <svg class="logo logo-nom" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M23.994 6.124a9.23 9.23 0 00-.24-2.19c-.317-1.31-1.062-2.31-2.18-3.043a5.022 5.022 0 00-1.877-.726 10.496 10.496 0 00-1.564-.15c-.04-.003-.083-.01-.124-.013H5.986c-.152.01-.303.017-.455.026-.747.043-1.49.123-2.193.4-1.336.53-2.3 1.452-2.865 2.78-.192.448-.292.925-.363 1.408-.056.392-.088.785-.1 1.18 0 .032-.007.062-.01.093v12.223c.01.14.017.283.027.424.05.815.154 1.624.497 2.373.65 1.42 1.738 2.353 3.234 2.801.42.127.856.187 1.293.228.555.053 1.11.06 1.667.06h11.03a12.5 12.5 0 001.57-.1c.822-.106 1.596-.35 2.295-.81a5.046 5.046 0 001.88-2.207c.186-.42.293-.87.37-1.324.113-.675.138-1.358.137-2.04-.002-3.8 0-7.595-.003-11.393zm-6.423 3.99v5.712c0 .417-.058.827-.244 1.206-.29.59-.76.962-1.388 1.14-.35.1-.706.157-1.07.173-.95.045-1.773-.6-1.943-1.536a1.88 1.88 0 011.038-2.022c.323-.16.67-.25 1.018-.324.378-.082.758-.153 1.134-.24.274-.063.457-.23.51-.516a.904.904 0 00.02-.193c0-1.815 0-3.63-.002-5.443a.725.725 0 00-.026-.185c-.04-.15-.15-.243-.304-.234-.16.01-.318.035-.475.066-.76.15-1.52.303-2.28.456l-2.325.47-1.374.278c-.016.003-.032.01-.048.013-.277.077-.377.203-.39.49-.002.042 0 .086 0 .13-.002 2.602 0 5.204-.003 7.805 0 .42-.047.836-.215 1.227-.278.64-.77 1.04-1.434 1.233-.35.1-.71.16-1.075.172-.96.036-1.755-.6-1.92-1.544-.14-.812.23-1.685 1.154-2.075.357-.15.73-.232 1.108-.31.287-.06.575-.116.86-.177.383-.083.583-.323.6-.714v-.15c0-2.96 0-5.922.002-8.882 0-.123.013-.25.042-.37.07-.285.273-.448.546-.518.255-.066.515-.112.774-.165.733-.15 1.466-.296 2.2-.444l2.27-.46c.67-.134 1.34-.27 2.01-.403.22-.043.442-.088.663-.106.31-.025.523.17.554.482.008.073.012.148.012.223.002 1.91.002 3.822 0 5.732z"/></svg><span class="lien-mot vide"><span class="v-repos">apple music</span><span class="v-survol" aria-hidden="true">apple music</span></span>
-      <span class="lien-ou cta">écouter →</span>
-    </a></li>
-    <li><a class="lien album" href="https://www.deezer.com/album/1145646711">
-      <svg class="logo logo-nom" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.81 4.16v3.03H24V4.16h-5.19zM6.27 8.38v3.027h5.189V8.38h-5.19zm12.54 0v3.027H24V8.38h-5.19zM6.27 12.594v3.027h5.189v-3.027h-5.19zm6.271 0v3.027h5.19v-3.027h-5.19zm6.27 0v3.027H24v-3.027h-5.19zM0 16.81v3.029h5.19v-3.03H0zm6.27 0v3.029h5.189v-3.03h-5.19zm6.271 0v3.029h5.19v-3.03h-5.19zm6.27 0v3.029H24v-3.03h-5.19Z"/></svg><span class="lien-mot vide"><span class="v-repos">deezer</span><span class="v-survol" aria-hidden="true">deezer</span></span>
-      <span class="lien-ou cta">écouter →</span>
-    </a></li>
-    <li><a class="lien album" href="https://www.qobuz.com/fr-fr/album/lappel-du-vide-levrailev/c2se3bshr7ttj">
-      <svg class="logo logo-nom" viewBox="0 0 180 180" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M24.26 0h131.48A24.26 24.26 0 0 1 180 24.26v131.48A24.26 24.26 0 0 1 155.74 180H24.26A24.26 24.26 0 0 1 0 155.74V24.26A24.26 24.26 0 0 1 24.26 0Z M154.98,107.69s-.06,0-.09,0h-20.06c6.73-8.99,22.89-30.61,22.9-30.62.73-1.01,1.17-2.25,1.17-3.59,0-3.32-2.65-6.01-5.95-6.08h0s-24.55,0-24.55,0h-.15s.14,0,.13,0c-2.34,0-4.38,1.9-4.38,4.24s1.9,4.23,4.23,4.23c.03,0,.06,0,.1,0h19.74s-22.82,30.51-22.84,30.53c-.77,1.02-1.23,2.29-1.23,3.67,0,3.37,2.73,6.09,6.09,6.09h24.88s0,0,.01,0c2.15,0,3.89-1.9,3.89-4.23s-1.74-4.23-3.89-4.23Z M45.53,115.85c4.68,0,9.06-1.32,12.77-3.61v-11.25c-2.91,3.88-7.55,6.39-12.77,6.39-8.81,0-15.96-7.15-15.96-15.96s7.14-15.96,15.96-15.96,15.96,7.15,15.96,15.96h0v43.76s0,.03,0,.05c0,2.34,1.9,4.24,4.23,4.24s4.23-1.9,4.23-4.24c0-.02,0-.03,0-.05v-43.76c0-13.49-10.93-24.43-24.42-24.43s-24.42,10.94-24.42,24.43,10.93,24.43,24.42,24.43Z M99.42,66.97c-4.68,0-9.06,1.32-12.77,3.61v11.25c2.91-3.88,7.55-6.39,12.77-6.39,8.81,0,15.96,7.15,15.96,15.96s-7.14,15.96-15.96,15.96-15.96-7.15-15.96-15.96h0v-43.76s0-.03,0-.05c0-2.34-1.9-4.24-4.23-4.24s-4.23,1.9-4.23,4.24c0,.02,0,.03,0,.05v43.76c0,13.49,10.93,24.43,24.42,24.43s24.42-10.94,24.42-24.43-10.93-24.43-24.42-24.43Z"/></svg><span class="lien-mot vide"><span class="v-repos">qobuz</span><span class="v-survol" aria-hidden="true">qobuz</span></span>
-      <span class="lien-ou cta">écouter →</span>
-    </a></li>
-    <li><a class="lien album" href="https://music.youtube.com/browse/MPREb_24vjVnDFy2F">
-      <svg class="logo logo-nom" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 0C5.376 0 0 5.376 0 12s5.376 12 12 12 12-5.376 12-12S18.624 0 12 0zm0 19.104c-3.924 0-7.104-3.18-7.104-7.104S8.076 4.896 12 4.896s7.104 3.18 7.104 7.104-3.18 7.104-7.104 7.104zm0-13.332c-3.432 0-6.228 2.796-6.228 6.228S8.568 18.228 12 18.228s6.228-2.796 6.228-6.228S15.432 5.772 12 5.772zM9.684 15.54V8.46L15.816 12l-6.132 3.54z"/></svg><span class="lien-mot vide"><span class="v-repos">youtube music</span><span class="v-survol" aria-hidden="true">youtube music</span></span>
-      <span class="lien-ou cta">écouter →</span>
-    </a></li>
-    <li><a class="lien" href="https://lappelduvide.pages.dev/">
-      <span class="lien-mot vide"><span class="v-repos">le site</span><span class="v-survol" aria-hidden="true">le site</span></span>
-      <span class="lien-ou">paroles · titres</span>
-    </a></li>
-    <li><a class="lien" href="https://www.youtube.com/@Lev-cc7vc">
-      <span class="lien-mot vide"><span class="v-repos">youtube</span><span class="v-survol" aria-hidden="true">youtube</span></span>
-      <span class="lien-ou">les clips</span>
-    </a></li>
+<header class="titre"><h1>l’appel du vide<small>lev × simard</small></h1></header>
+<main class="scene">
+  <picture>
+    <source media="(min-aspect-ratio:5/4)" srcset="salle-large.webp">
+    <img src="salle-portrait.webp" alt="Un meuble en bois : la pochette de l’album posée à côté d’une platine qui tourne" fetchpriority="high">
+  </picture>
+  <div class="plateau" aria-hidden="true"><div><i></i></div></div>
+  <div class="ombre"></div>
+  <a class="entree" href="../#vinyles" aria-label="Entrer dans le showroom, côté vinyles"></a>
+  <a class="porte" href="../"><img src="porte.webp" alt=""><span>entrer dans <b>le showroom →</b></span></a>
+  <ul class="plateformes" aria-label="Écouter l’album">
+    <li><a href="https://open.spotify.com/album/352DXwfiMaTFa6NeifkZzU"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg><span>spotify</span></a></li>
+    <li><a href="https://music.apple.com/fr/album/lappel-du-vide/6834194801"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M23.994 6.124a9.23 9.23 0 00-.24-2.19c-.317-1.31-1.062-2.31-2.18-3.043a5.022 5.022 0 00-1.877-.726 10.496 10.496 0 00-1.564-.15c-.04-.003-.083-.01-.124-.013H5.986c-.152.01-.303.017-.455.026-.747.043-1.49.123-2.193.4-1.336.53-2.3 1.452-2.865 2.78-.192.448-.292.925-.363 1.408-.056.392-.088.785-.1 1.18 0 .032-.007.062-.01.093v12.223c.01.14.017.283.027.424.05.815.154 1.624.497 2.373.65 1.42 1.738 2.353 3.234 2.801.42.127.856.187 1.293.228.555.053 1.11.06 1.667.06h11.03a12.5 12.5 0 001.57-.1c.822-.106 1.596-.35 2.295-.81a5.046 5.046 0 001.88-2.207c.186-.42.293-.87.37-1.324.113-.675.138-1.358.137-2.04-.002-3.8 0-7.595-.003-11.393zm-6.423 3.99v5.712c0 .417-.058.827-.244 1.206-.29.59-.76.962-1.388 1.14-.35.1-.706.157-1.07.173-.95.045-1.773-.6-1.943-1.536a1.88 1.88 0 011.038-2.022c.323-.16.67-.25 1.018-.324.378-.082.758-.153 1.134-.24.274-.063.457-.23.51-.516a.904.904 0 00.02-.193c0-1.815 0-3.63-.002-5.443a.725.725 0 00-.026-.185c-.04-.15-.15-.243-.304-.234-.16.01-.318.035-.475.066-.76.15-1.52.303-2.28.456l-2.325.47-1.374.278c-.016.003-.032.01-.048.013-.277.077-.377.203-.39.49-.002.042 0 .086 0 .13-.002 2.602 0 5.204-.003 7.805 0 .42-.047.836-.215 1.227-.278.64-.77 1.04-1.434 1.233-.35.1-.71.16-1.075.172-.96.036-1.755-.6-1.92-1.544-.14-.812.23-1.685 1.154-2.075.357-.15.73-.232 1.108-.31.287-.06.575-.116.86-.177.383-.083.583-.323.6-.714v-.15c0-2.96 0-5.922.002-8.882 0-.123.013-.25.042-.37.07-.285.273-.448.546-.518.255-.066.515-.112.774-.165.733-.15 1.466-.296 2.2-.444l2.27-.46c.67-.134 1.34-.27 2.01-.403.22-.043.442-.088.663-.106.31-.025.523.17.554.482.008.073.012.148.012.223.002 1.91.002 3.822 0 5.732z"/></svg><span>apple music</span></a></li>
+    <li><a href="https://www.deezer.com/album/1145646711"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.81 4.16v3.03H24V4.16h-5.19zM6.27 8.38v3.027h5.189V8.38h-5.19zm12.54 0v3.027H24V8.38h-5.19zM6.27 12.594v3.027h5.189v-3.027h-5.19zm6.271 0v3.027h5.19v-3.027h-5.19zm6.27 0v3.027H24v-3.027h-5.19zM0 16.81v3.029h5.19v-3.03H0zm6.27 0v3.029h5.189v-3.03h-5.19zm6.271 0v3.029h5.19v-3.03h-5.19zm6.27 0v3.029H24v-3.03h-5.19Z"/></svg><span>deezer</span></a></li>
+    <li><a href="https://www.qobuz.com/fr-fr/album/lappel-du-vide-levrailev/c2se3bshr7ttj"><svg viewBox="0 0 180 180" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M24.26 0h131.48A24.26 24.26 0 0 1 180 24.26v131.48A24.26 24.26 0 0 1 155.74 180H24.26A24.26 24.26 0 0 1 0 155.74V24.26A24.26 24.26 0 0 1 24.26 0Z M154.98,107.69s-.06,0-.09,0h-20.06c6.73-8.99,22.89-30.61,22.9-30.62.73-1.01,1.17-2.25,1.17-3.59,0-3.32-2.65-6.01-5.95-6.08h0s-24.55,0-24.55,0h-.15s.14,0,.13,0c-2.34,0-4.38,1.9-4.38,4.24s1.9,4.23,4.23,4.23c.03,0,.06,0,.1,0h19.74s-22.82,30.51-22.84,30.53c-.77,1.02-1.23,2.29-1.23,3.67,0,3.37,2.73,6.09,6.09,6.09h24.88s0,0,.01,0c2.15,0,3.89-1.9,3.89-4.23s-1.74-4.23-3.89-4.23Z M45.53,115.85c4.68,0,9.06-1.32,12.77-3.61v-11.25c-2.91,3.88-7.55,6.39-12.77,6.39-8.81,0-15.96-7.15-15.96-15.96s7.14-15.96,15.96-15.96,15.96,7.15,15.96,15.96h0v43.76s0,.03,0,.05c0,2.34,1.9,4.24,4.23,4.24s4.23-1.9,4.23-4.24c0-.02,0-.03,0-.05v-43.76c0-13.49-10.93-24.43-24.42-24.43s-24.42,10.94-24.42,24.43,10.93,24.43,24.42,24.43Z M99.42,66.97c-4.68,0-9.06,1.32-12.77,3.61v11.25c2.91-3.88,7.55-6.39,12.77-6.39,8.81,0,15.96,7.15,15.96,15.96s-7.14,15.96-15.96,15.96-15.96-7.15-15.96-15.96h0v-43.76s0-.03,0-.05c0-2.34-1.9-4.24-4.23-4.24s-4.23,1.9-4.23,4.24c0,.02,0,.03,0,.05v43.76c0,13.49,10.93,24.43,24.42,24.43s24.42-10.94,24.42-24.43-10.93-24.43-24.42-24.43Z"/></svg><span>qobuz</span></a></li>
+    <li><a href="https://music.youtube.com/browse/MPREb_24vjVnDFy2F"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 0C5.376 0 0 5.376 0 12s5.376 12 12 12 12-5.376 12-12S18.624 0 12 0zm0 19.104c-3.924 0-7.104-3.18-7.104-7.104S8.076 4.896 12 4.896s7.104 3.18 7.104 7.104-3.18 7.104-7.104 7.104zm0-13.332c-3.432 0-6.228 2.796-6.228 6.228S8.568 18.228 12 18.228s6.228-2.796 6.228-6.228S15.432 5.772 12 5.772zM9.684 15.54V8.46L15.816 12l-6.132 3.54z"/></svg><span>youtube music</span></a></li>
   </ul>
-
-  <footer class="pied">10 titres / 22:33</footer>
+  <div class="sol">
+    <div class="autres"><a href="https://www.youtube.com/@Lev-cc7vc">les clips</a></div>
+  </div>
 </main>
-
 <script>
-/* inclinaison de la pochette vers le pointeur (souris ou doigt) */
-(() => {
-  const p = document.querySelector('.pochette');
-  if (!p || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const bouge = e => { const r = p.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
-    p.style.setProperty('--ry', (x * 10).toFixed(2) + 'deg'); p.style.setProperty('--rx', (-y * 10).toFixed(2) + 'deg'); };
-  const repos = () => { p.style.setProperty('--rx', '0deg'); p.style.setProperty('--ry', '0deg'); };
-  p.addEventListener('pointermove', bouge); p.addEventListener('pointerleave', repos); p.addEventListener('pointerup', repos);
-})();
-/* ---------- rivière de paroles (js/site.js) ----------
-   Lignes de courant équidistantes d’un vortex perturbé ; les paroles de l’album courent dessus, mot à mot.
-   Peinte une fois sur un canvas, posée en fond et mise en rotation par CSS. */
-(() => {
-  const layer = document.getElementById('river-tex');
-  const FALLBACK = [
-    "tout là-haut je ressens l’appel du vide, pour m’calmer je fabrique de la belle musique",
-    "la vie c’est pas un long fleuve tranquille, on sait naviguer dans les trombes d’eau",
-    "aujourd’hui tout va bien demain tu peux partir sans préavis",
-    "des heures devant la porte à crier sésame et cette chienne s’est jamais ouverte",
-  ];
-  function paint(src) {
-    const S = innerWidth < 700 ? 1536 : 2048, k = S / 2048;
-    const cv = document.createElement('canvas'); cv.width = S; cv.height = S; const ctx = cv.getContext('2d');
-    const rnd = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
-    const field = (x, y) => {
-      x /= k; y /= k;
-      const dx = x - 1024, dy = y - 1024, r = Math.hypot(dx, dy) + 1;
-      const s = Math.min(1.6, 420 / r) + 0.25;
-      let vx = -dy / r * s, vy = dx / r * s;
-      vx += 0.35 * Math.sin(y * 0.003) + 0.2 * Math.sin((x + y) * 0.0018);
-      vy += 0.35 * Math.cos(x * 0.0026) + 0.2 * Math.sin(x * 0.0045);
-      vx -= dx / r * 0.1; vy -= dy / r * 0.1;
-      const n = Math.hypot(vx, vy) + 1e-6; return [vx / n, vy / n];
-    };
-    const dsep = 46 * k, dtest = dsep * .55, step = 4 * k, G = Math.ceil(S / dsep);
-    const cells = Array.from({ length: G * G }, () => []);
-    const near = (x, y, d, id) => {
-      const gx = (x / dsep) | 0, gy = (y / dsep) | 0;
-      for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
-        const cx = gx + ox, cy = gy + oy; if (cx < 0 || cy < 0 || cx >= G || cy >= G) continue;
-        for (const p of cells[cy * G + cx]) if (p[2] !== id && Math.hypot(p[0] - x, p[1] - y) < d) return true;
-      }
-      return false;
-    };
-    const put = (x, y, id) => { const gx = (x / dsep) | 0, gy = (y / dsep) | 0; if (gx >= 0 && gy >= 0 && gx < G && gy < G) cells[gy * G + gx].push([x, y, id]); };
-    const inside = (x, y) => x > 0 && y > 0 && x < S && y < S && Math.hypot(x - S / 2, y - S / 2) > 110 * k;
-    const lines = [], queue = [[S * .3, S * .3]]; let id = 0;
-    const trace = (x0, y0, dir, lid) => {
-      const pts = []; let x = x0, y = y0;
-      for (let i = 0; i < 1200; i++) {
-        const [ux, uy] = field(x, y); x += ux * step * dir; y += uy * step * dir;
-        if (!inside(x, y) || near(x, y, dtest, lid)) break;
-        pts.push([x, y]); if (i % 3 === 0) put(x, y, lid);
-      }
-      return pts;
-    };
-    while (queue.length && lines.length < 900) {
-      const [sx, sy] = queue.shift(); if (!inside(sx, sy) || near(sx, sy, dsep * .9, -1)) continue;
-      const lid = id++; const fwd = trace(sx, sy, 1, lid), bwd = trace(sx, sy, -1, lid);
-      const pts = bwd.reverse().concat([[sx, sy]], fwd); if (pts.length < 12) continue; put(sx, sy, lid);
-      lines.push(pts);
-      for (let i = 0; i < pts.length; i += Math.round(dsep / step)) {
-        const p = pts[i], q = pts[Math.min(pts.length - 1, i + 1)]; const tx = q[0] - p[0], ty = q[1] - p[1], n = Math.hypot(tx, ty) || 1;
-        queue.push([p[0] - ty / n * dsep, p[1] + tx / n * dsep]); queue.push([p[0] + ty / n * dsep, p[1] - tx / n * dsep]);
-      }
-    }
-    let li = 0;
-    for (const pts of lines) {
-      const size = dsep * .58 + rnd(li) * dsep * .12; const gold = li % 9 === 4; li++;
-      ctx.font = `${size}px 'Vide Vertige', 'Bricolage Grotesque', sans-serif`;
-      ctx.fillStyle = gold ? 'rgba(224,163,58,.30)' : 'rgba(243,235,221,.17)';
-      const words = src[li % src.length].split(' '); let wi = Math.floor(rnd(li * 7) * words.length);
-      const total = (pts.length - 1) * step; let pos = 6 * k;
-      const at = s => { const i = Math.min(pts.length - 2, Math.max(0, Math.floor(s / step))); const f = s / step - i; const p = pts[i], q = pts[i + 1]; return [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f, q[0] - p[0], q[1] - p[1]]; };
-      while (pos < total - 20 * k) {
-        const w = words[wi++ % words.length]; const ww = ctx.measureText(w).width; if (pos + ww > total - 6 * k) break;
-        for (const ch of w) {
-          const cw = ctx.measureText(ch).width; const [x, y, tx, ty] = at(pos + cw / 2); const n = Math.hypot(tx, ty) || 1;
-          ctx.setTransform(tx / n, ty / n, -ty / n, tx / n, x, y); ctx.fillText(ch, -cw / 2, size * .3); pos += cw;
-        }
-        pos += size * .28;
-      }
-    }
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    layer.style.backgroundImage = `url(${cv.toDataURL('image/png')})`;
-    layer.classList.add('is-on');
-  }
-  const paroles = fetch('../assets/brief/paroles.md').then(r => r.ok ? r.text() : Promise.reject()).then(md => {
-    const flat = [];
-    for (const s of md.split(/\n## /).slice(1)) {
-      const m = s.match(/^(\d\d)\.[^\n]*\n\n\*[^\n]*\*\n\n([\s\S]*)/);
-      if (m) flat.push(m[2].replace(/\s+/g, ' ').trim());
-    }
-    return flat.length ? flat : FALLBACK;
-  }).catch(() => FALLBACK);
-  const police = document.fonts && document.fonts.load ? document.fonts.load("24px 'Vide Vertige'").catch(() => {}) : Promise.resolve();
-  const go = () => Promise.all([paroles, police]).then(([src]) => paint(src));
-  if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 1200 }); else setTimeout(go, 150);
-})();
+// le rond du disque est calé sur une image large de 1000 px : on suit la taille réelle de la scène
+(() => { const s = document.querySelector('.scene'), f = () => s.style.setProperty('--k', s.clientWidth / 1000); f(); new ResizeObserver(f).observe(s); })();
 </script>
 </body>
 </html>
