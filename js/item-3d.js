@@ -193,5 +193,6 @@ class Item3D extends HTMLElement {
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 }
+Item3D.recette = { PRE, POST, PAL, ACC, TXT, TXT0, textCanvas, hex }; // le showroom (showroom/) peint les mêmes objets dans sa salle
 if (!customElements.get('item-3d')) customElements.define('item-3d', Item3D);
 })();

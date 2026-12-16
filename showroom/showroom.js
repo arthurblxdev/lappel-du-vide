@@ -9,11 +9,11 @@ const TITRES = [
 const OR = "#E0A33A";
 // les cinq pulls : la face à montrer, le buste qui peut les porter (même base noire ou crème), le métal des embouts
 const PULLS = {
-  noir: { nom: "Noir", dit: "la spirale en couleur dans le dos", buste: "noir" },
-  ecru: { nom: "Crème", dit: "la mini spirale devant, la grande dans le dos", buste: "ecru" },
-  lueur: { nom: "Lueur", dit: "la spirale sur tout le dos", buste: "noir" },
-  fantome: { nom: "Fantôme", dit: "noir sur noir, seul l'œil est en couleur", buste: "noir" },
-  manches: { nom: "Spirale aux bras", dit: "une spirale sur chaque manche", buste: "ecru" } };
+  noir: { nom: "Noir", buste: "noir" },
+  ecru: { nom: "Crème", buste: "ecru" },
+  lueur: { nom: "Lueur", buste: "noir" },
+  fantome: { nom: "Fantôme", buste: "noir" },
+  manches: { nom: "Spirale aux bras", buste: "ecru" } };
 const RANGEES = [["noir", "ecru", "noir"], ["lueur", "manches", "fantome"], ["lueur", "manches", "fantome"]];      // de bas en haut, dans l'ordre de salle.py
 // où suivre l'artiste : nom, adresse, taille du dessin, logo
 const ABOS = [
@@ -265,13 +265,18 @@ const VUES = {
   etagere: { pos: [-.22, 1.66, -.28], vise: [-2.6, .70, -.28], large: 2.3, haut: 2.02, d: 2.25, marge: [.7, .4] },
   vinyles: { pos: [.60, 1.56, -.22], vise: [2.72, 1.27, -.30], large: 2.2, haut: 1.90, d: 2.05, marge: [.7, .4] },
   abonner: { pos: [2.06, 1.40, -.72], vise: [2.40, 1.36, -2.29], large: .72, haut: 1.22, d: 1.6 },
+  ecoute: { pos: [0, 1.5, -.55], vise: [0, 1.40, 3.4], large: 4.5, haut: 2.95, d: 3.95, portrait: { pos: [0, 1.5, 1.0], large: 1.5, haut: 3.0, d: 2.4 } },
+  fiche_etagere: { pos: [-1.60, 1.375, -.28], vise: [-2.225, 1.375, -.28], large: .40, haut: .34, d: .62 },
+  fiche_vinyles: { pos: [1.95, .875, .17], vise: [2.44, .765, .17], large: .29, haut: .25, d: .50 },
   buste_noir: { pos: [-1.02, 1.32, 1.15], vise: [-1.30, 1.06, -1.05], large: 1.25, haut: 1.56, d: 2.2 },
   buste_ecru: { pos: [1.02, 1.32, 1.15], vise: [1.30, 1.06, -1.05], large: 1.25, haut: 1.56, d: 2.2 } };
 let vue = "salle", but = null;
+const ENDROITS = Object.keys(VUES).slice(0, 5);      // ceux de la barre du bas ; les autres vues s'ouvrent depuis l'un d'eux, et y ramènent
+const base = n => n.startsWith("buste_") ? "pulls" : n === "ecoute" ? "vinyles" : n.startsWith("fiche_") ? n.slice(6) : n;
 const cam = { pos: new THREE.Vector3(), yaw: 0, pitch: 0, fov: 50 }, regard = { yaw: 0, pitch: 0, avance: 0, vy: 0, vp: 0 };
 const vLoin = new THREE.Vector3();
 function viser(nom) {
-  const v = VUES[nom], p = new THREE.Vector3(...v.pos), c = new THREE.Vector3(...v.vise), asp = camera.aspect;
+  const v = camera.aspect < .9 && VUES[nom].portrait ? { ...VUES[nom], ...VUES[nom].portrait } : VUES[nom], p = new THREE.Vector3(...v.pos), c = new THREE.Vector3(...v.vise), asp = camera.aspect;
   const dir = c.clone().sub(p).normalize();
   // le champ s'adapte au format : tout ce qui compte tient en largeur comme en hauteur, sinon on recule un peu
   let fov = 2 * Math.atan(Math.max(v.haut, v.large / asp) / 2 / v.d) * 180 / Math.PI, max = asp < .8 ? (nom === "pulls" ? 82 : 72) : 62;
@@ -283,9 +288,8 @@ function aller(nom, sec) {
   vue = nom; but = viser(nom); regard.yaw = regard.pitch = regard.avance = 0;
   let d = but.yaw - cam.yaw; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; but.yaw = cam.yaw + d;
   if (sec || CALME) { cam.pos.copy(but.pos); cam.yaw = but.yaw; cam.pitch = but.pitch; cam.fov = but.fov; }
-  document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-current", b.dataset.vue === (nom.startsWith("buste_") ? "pulls" : nom)));
-  cartel(null); if (!nom.startsWith("buste_")) { cabineDe = null; cabine.hidden = true; }
-  conseiller();
+  document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-current", b.dataset.vue === base(nom)));
+  survol = null; if (nom === "vinyles") chargerEcoute(); if (!nom.startsWith("buste_")) { cabineDe = null; cabine.hidden = true; }
 }
 
 /* ------------------------------------------------------------ les votes : chacun fait son top 3 des titres et son top 2 des pulls, dans l'ordre, pas plus */
@@ -298,23 +302,17 @@ function relire() { try { const m = JSON.parse(garde.lire("tops")); for (const t
 relire(); addEventListener("storage", e => { if (e.key === "showroom:tops") { relire(); montrerVotes(); } });      // un autre onglet a voté
 let votant = garde.lire("votant");
 if (!/^[0-9a-f]{32}$/.test(votant)) { votant = [...crypto.getRandomValues(new Uint8Array(16))].map(o => o.toString(16).padStart(2, "0")).join(""); garde.ecrire("votant", votant); }
-const rang = (type, c) => votes.moi[type].indexOf(c) + 1, plein = type => votes.moi[type].length >= PLACES[type];
-// ce que dit la bulle : la place dans mon top, sinon dans combien de tops des visiteurs
-function enVotes(type, c) { const r = rang(type, c), n = votes.n[type][c]?.n | 0; return r ? `, ton top ${r}` : n ? `, dans ${n} top${n > 1 ? "s" : ""}` : ""; }
+const rang = (type, c) => votes.moi[type].indexOf(c) + 1;
 // un bouton de vote dans la page ; c peut être une fonction quand le choix change (titre en cours, skin porté)
 function coeur(type, c, nom, b = document.createElement("button")) {
   b.type = "button"; b.classList.add("coeur"); b.innerHTML = SVG_COEUR + "<b></b>"; coeurs.push({ b, type, c, nom });
   b.onclick = () => { const x = typeof c === "function" ? c() : c; if (x) voter(type, x); }; return b;
 }
 function poserTop(type, top) { votes.moi[type] = top; garde.ecrire("tops", JSON.stringify(votes.moi)); montrerVotes(); envoyer(type); }
-// un choix de plus prend la place suivante, un choix repris la libère ; renvoie false quand le top est complet
-function voter(type, c, de) {
-  if (!votes.actif) return true;
-  const moi = votes.moi[type];
-  if (moi.includes(c)) { poserTop(type, moi.filter(x => x !== c)); return true; }
-  if (!plein(type)) { poserTop(type, [...moi, c]); return true; }
-  cartel({ texte: `Ton top ${PLACES[type]} est complet`, bouton: `Remplacer le top ${PLACES[type]}`, agir: () => { poserTop(type, [...votes.moi[type].slice(0, PLACES[type] - 1), c]); cartel(de || null, !!de); }, conseil: 1, de }, true);
-  return false;
+// un choix de plus prend la place suivante, un choix repris la libère ; quand le top est complet, le nouveau prend la dernière place
+function voter(type, c) {
+  if (!votes.actif) return;
+  const moi = votes.moi[type]; poserTop(type, moi.includes(c) ? moi.filter(x => x !== c) : [...moi.slice(0, PLACES[type] - 1), c]);
 }
 // l'affichage change tout de suite, la base suit ; un seul envoi à la fois, toujours avec le dernier état
 async function envoyer(type) {
@@ -325,7 +323,7 @@ async function envoyer(type) {
       const r = await fetch("../api/votes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type, votant, top }) }); if (!r.ok) throw new Error(r.status);
       votes.n = await r.json(); votes.recu[type] = top;
     } while (top !== votes.moi[type]);
-  } catch (e) { votes.moi[type] = votes.recu[type]; garde.ecrire("tops", JSON.stringify(votes.moi)); cartel({ texte: "Le vote n'est pas passé, réessaie", conseil: 1 }, true); }
+  } catch (e) { votes.moi[type] = votes.recu[type]; garde.ecrire("tops", JSON.stringify(votes.moi)); signaler("Le vote n'est pas passé, réessaie"); }
   votes.envoi[type] = false; montrerVotes();
 }
 function montrerVotes() {
@@ -335,24 +333,19 @@ function montrerVotes() {
     const r = rang(type, x), n = typeof nom === "function" ? nom() : nom; b.setAttribute("aria-pressed", !!r); b.lastElementChild.textContent = r ? "top " + r : "";
     b.setAttribute("aria-label", r ? `${n}, ton top ${r}, retirer` : `Mettre ${n} dans ton top ${PLACES[type]}`);
   }
-  etiquettes.forEach(e => e.peindre()); if (cartelDe?.vote) cartel(cartelDe, cartelTenu);
+  etiquettes.forEach(e => e.peindre());
 }
 async function ouvrirVotes() {
   if (SITE) { try { const r = await fetch("../api/votes"); if (!r.ok) return; votes.n = await r.json(); } catch (e) { return; } }      // sans la base (copie GitHub Pages), pas de votes affichés
-  votes.actif = true; montrerVotes(); conseiller();
+  votes.actif = true; montrerVotes();
 }
-// en arrivant devant l'étagère ou les vinyles, une phrase dit comment voter, une seule fois
-const TACTILE = matchMedia("(hover: none)").matches, conseilVu = new Set();
-function conseiller() {
-  const t = { etagere: `${TACTILE ? "Touche" : "Clique"} tes deux pulls préférés, dans l'ordre`, vinyles: TACTILE ? "Touche une pochette pour l'écouter et faire ton top 3" : "La pochette pour écouter, l'étiquette pour ton top 3" }[vue];
-  if (!t || !votes.actif || conseilVu.has(vue) || cartelDe) return; conseilVu.add(vue); cartel({ texte: SITE ? t : t + ". Ici c'est un aperçu, les votes comptent sur le site", conseil: 1 }, true);
-}
+const TACTILE = matchMedia("(hover: none)").matches;
 
 /* ------------------------------------------------------------ l'album */
 const son = new Audio(); son.preload = "none"; let piste = -1, ctx, ana, spectre, basse = 0;
 const couleurBut = new THREE.Color(OR);
 const liste = $("#liste");
-TITRES.forEach(([t, d], k) => { const li = document.createElement("li"), b = document.createElement("button"); b.type = "button"; b.className = "titre"; b.innerHTML = `<span>${k + 1}</span>`; b.append(t); const e = document.createElement("em"); e.textContent = mmss(d); b.append(e); b.onclick = () => jouer(k); li.append(b, coeur("titre", cle(k), t)); liste.append(li); });
+TITRES.forEach(([t, d], k) => { const li = document.createElement("li"), b = document.createElement("button"); b.type = "button"; b.className = "titre"; b.innerHTML = `<span>${k + 1}</span>`; b.append(t); const e = document.createElement("em"); e.textContent = mmss(d); b.append(e); b.onclick = () => { ouvrir(false); ecouter(k); }; li.append(b, coeur("titre", cle(k), t)); liste.append(li); });
 function brancher() {
   if (ctx) { ctx.resume().catch(() => {}); return; }
   try { ctx = new (window.AudioContext || window.webkitAudioContext)(); const s = ctx.createMediaElementSource(son); ana = ctx.createAnalyser(); ana.fftSize = 512; ana.smoothingTimeConstant = .72; s.connect(ana); ana.connect(ctx.destination); spectre = new Uint8Array(ana.frequencyBinCount); ctx.resume().catch(() => {}); } catch (e) { ana = null; }
@@ -375,11 +368,11 @@ let glisse = false;
 son.ontimeupdate = () => { if (glisse || !son.duration) return; const p = son.currentTime / son.duration; $("#barre").value = p * 1000; $("#barre").style.setProperty("--p", p * 100 + "%"); $("#ou").textContent = mmss(son.currentTime); };
 $("#barre").oninput = e => { glisse = true; e.target.style.setProperty("--p", e.target.value / 10 + "%"); if (son.duration) $("#ou").textContent = mmss(e.target.value / 1000 * son.duration); };
 $("#barre").onchange = e => { glisse = false; if (son.duration) son.currentTime = e.target.value / 1000 * son.duration; };
-$("#lire").onclick = basculer; $("#suivant").onclick = suivant;
+$("#lire").onclick = basculer; $("#quoi").onclick = () => ecouter(Math.max(0, piste)); $("#suivant").onclick = suivant;
 const ouvrir = o => { liste.hidden = !o; $("#ouvre").setAttribute("aria-expanded", o); };
 $("#ouvre").onclick = () => ouvrir(liste.hidden);
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => { aller(b.dataset.vue); try { history.replaceState(null, "", "#" + b.dataset.vue); } catch (e) {} });
-addEventListener("hashchange", () => aller(location.hash.slice(1)));
+addEventListener("hashchange", () => { const n = location.hash.slice(1); if (ENDROITS.includes(n)) aller(n); });
 
 /* ------------------------------------------------------------ ce qu'on accroche en plus : étiquettes de vote, liens d'abonnement */
 const PV = `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
@@ -400,15 +393,17 @@ function plaque(tx, l, h, pos, tour, lum) {
 }
 // l'étiquette de boutique : carton crème et un cœur ; choisie, elle passe au rouge avec sa place dans le top
 const FEUILLES = {};
+// centrer sur l'encre : les métriques de ces polices placent le texte trop haut
+const centrer = (x, t, cx, cy) => { x.textAlign = "center"; x.textBaseline = "alphabetic"; const m = x.measureText(t); x.fillText(t, cx, cy + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2); };
 function etiquette(type, c, pos, tour) {
   const f = FEUILLES[type + c] ||= (() => {
-    const tx = toileDe(320, 128), e = { tx, de: "", plaques: [] };
+    const tx = toileDe(320, 128), e = { tx, r: -1, plaques: [] };
     e.peindre = () => {
-      const r = rang(type, c), de = r + "|" + (!r && plein(type)); e.plaques.forEach(p => p.o.visible = votes.actif); if (de === e.de) return;
-      if (e.de && r !== e.r) e.plaques.forEach(p => p.saut = 1); e.de = de; e.r = r;
+      const r = rang(type, c); e.plaques.forEach(p => p.o.visible = votes.actif); if (r === e.r) return;
+      if (e.r >= 0) e.plaques.forEach(p => p.saut = 1); e.r = r;
       const { x } = tx; x.clearRect(0, 0, 320, 128); x.fillStyle = r ? "#C8371F" : "#F3EADA"; x.beginPath(); x.roundRect(4, 4, 312, 120, 14); x.fill();
-      if (r) { x.font = '96px "Vide Base","Arial Narrow",sans-serif'; x.fillStyle = "#FFF6E6"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("top " + r, 160, 70); }
-      else { x.save(); x.globalAlpha = plein(type) ? .35 : 1; x.translate(160 - 40, 25); x.scale(3.3, 3.3); x.strokeStyle = "#2A2338"; x.lineWidth = 2; x.stroke(new Path2D(DESSIN_COEUR)); x.restore(); }
+      if (r) { x.font = '96px "Vide Base","Arial Narrow",sans-serif'; x.fillStyle = "#FFF6E6"; centrer(x, "top " + r, 160, 64); }
+      else { x.save(); x.translate(160 - 40, 25); x.scale(3.3, 3.3); x.strokeStyle = "#2A2338"; x.lineWidth = 2; x.stroke(new Path2D(DESSIN_COEUR)); x.restore(); }
       tx.t.needsUpdate = true;
     };
     etiquettes.push(e); return e;
@@ -428,15 +423,140 @@ async function peindreAbos() {
       x.save(); x.translate(4, 60); x.scale(140 / t, 140 / t); x.fill(new Path2D(d), "evenodd"); x.restore();
       x.font = '128px "Vide Base","Arial Narrow",sans-serif'; x.fillText(nom, 200, 138);
     });
-    cible(x0 + l / 2, y, z + .03, l + .04, h, .05, { texte: `levrailev sur ${nom}`, bouton: "S'abonner", agir: () => abos.children[k].click(), vue: "abonner", plaque: p });
+    cible(x0 + l / 2, y, z + .03, l + .04, h, .05, { agir: () => abos.children[k].click(), vue: "abonner", plaque: p });
     abos.children[k].onfocus = () => { if (document.body.classList.contains("clavier")) { if (vue !== "abonner") aller("abonner"); survol = p; } }; abos.children[k].onblur = () => { survol = null; };
+  });
+}
+
+// la fiche en papier qui dit comment voter : suspendue dans l'étagère, posée sur le meuble des vinyles ; un clic et on s'en approche
+function fiche(type, pos, tour, penche, l) {
+  const tx = toileDe(1360, 900), { x } = tx, n = PLACES[type], clic = TACTILE ? "touche" : "clique";
+  x.fillStyle = "#F3EADA"; x.beginPath(); x.roundRect(4, 4, 1352, 892, 22); x.fill();
+  for (let i = 0; i < 5200; i++) { x.fillStyle = i % 2 ? "#5a432007" : "#ffffff16"; x.fillRect(10 + Math.random() * 1338, 10 + Math.random() * 876, 2 + Math.random() * 9, 2); }
+  x.fillStyle = "#1A1424"; x.textAlign = "center"; x.textBaseline = "middle";
+  x.font = '250px "Vide Vertige","Arial Narrow",sans-serif'; centrer(x, "ton top " + n, 680, 208);
+  x.font = '104px "Vide Base","Arial Narrow",sans-serif';
+  const lignes = type === "design" ? [clic + " tes deux pulls préférés,", "dans l'ordre"] : [clic + " l'étiquette de tes trois", "titres préférés, dans l'ordre"];
+  lignes.forEach((t, i) => x.fillText(t, 680, 440 + i * 112));
+  for (let i = 0; i < n; i++) { const cx = 680 + (i - (n - 1) / 2) * 320; x.fillStyle = "#C8371F"; x.beginPath(); x.roundRect(cx - 138, SITE ? 668 : 640, 276, 116, 12); x.fill(); x.fillStyle = "#FFF6E6"; x.font = '88px "Vide Base","Arial Narrow",sans-serif'; centrer(x, "top " + (i + 1), cx, (SITE ? 668 : 640) + 58); }
+  if (!SITE) { x.fillStyle = "#1A1424a8"; x.font = '54px "Vide Base","Arial Narrow",sans-serif'; x.fillText("aperçu : les votes comptent sur le site", 680, 822); }
+  tx.t.needsUpdate = true;
+  const h = l * 900 / 1360, p = plaque(tx, l, h, pos, tour, .84); p.o.rotation.order = "YXZ"; p.o.rotation.x = penche; return { p, h };
+}
+function poserFiches() {
+  const sombre = new THREE.MeshBasicMaterial({ color: "#1d1512" }), X = -2.225, Y = 1.375, Z = -.28, l = .34, a = fiche("design", [X, Y, Z], Math.PI / 2, 0, l), haut = 1.53;
+  for (const c of [-1, 1]) { const y0 = Y + a.h / 2 - .008, f = new THREE.Mesh(new THREE.CylinderGeometry(.0013, .0013, haut - y0, 5), sombre); f.position.set(X, (haut + y0) / 2, Z + c * l * .42); scene.add(f); }
+  cible(X, Y, Z, .06, a.h, l, { agir: () => aller("fiche_etagere"), vue: "etagere", plaque: a.p });
+  const b = fiche("titre", [2.44, .771, .17], -Math.PI / 2, -.22, .22), o = toileDe(128, 64), g = o.x.createRadialGradient(64, 32, 4, 64, 32, 60); g.addColorStop(0, "#0a0508b0"); g.addColorStop(1, "#0a050800"); o.x.fillStyle = g; o.x.fillRect(0, 0, 128, 64); o.t.needsUpdate = true;
+  const ombre = new THREE.Mesh(new THREE.PlaneGeometry(.30, .12), new THREE.MeshBasicMaterial({ map: o.t, transparent: true, depthWrite: false })); ombre.rotation.set(-Math.PI / 2, 0, -Math.PI / 2); ombre.position.set(2.47, .7035, .17); ombre.renderOrder = 3; scene.add(ombre);
+  cible(2.44, .771, .17, .08, b.h, .22, { agir: () => aller("fiche_vinyles"), vue: "vinyles", plaque: b.p });
+}
+
+/* ------------------------------------------------------------ la vue d'écoute : le lecteur du site, projeté sur le mur vide derrière nous
+   La salle se tamise ; l'objet 3D du titre (items-3d/, le verso des cartes du livret) et les paroles sont projetés sur le
+   mur. On fait tourner l'objet en glissant, un clic dessus met en pause. Les vers défilent calés sur les horodatages faits
+   à la main ; un clic sur un vers y déplace la lecture, un clic à côté ramène aux vinyles. */
+const SOURCES = SITE ? { socle: "../js/item-3d.js", objets: "../items-3d/", paroles: "../assets/brief/paroles.md", temps: "../assets/brief/horodatage.json" } : { socle: "item-3d.js", objets: "items-3d/", paroles: "paroles.md", temps: "horodatage.json" };
+const ecoute = { k: -1, a: 0, vers: [], haut: 0, defile: 0, cur: -1, tv: 0, la: 0, col: 1280, touches: [], paroles: null, temps: {}, charge: null, but: [0, 0], tour: [0, 0], fin: 1, lent: 0, nb: 0 };
+const PLEIN = `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }`;
+const script = src => new Promise(f => { const b = document.createElement("script"); b.src = src; b.onload = b.onerror = f; document.head.append(b); });
+function chargerEcoute() {
+  return ecoute.charge ||= Promise.all([
+    fetch(SOURCES.paroles).then(r => r.ok ? r.text() : "").then(md => { ecoute.paroles = {}; for (const p of md.split(/\n## /).slice(1)) { const m = p.match(/^(\d\d)\.[^\n]*\n\n\*[^\n]*\*\n\n([\s\S]*)/); if (m) ecoute.paroles[m[1]] = m[2].trim(); } }).catch(() => { ecoute.paroles = {}; }),
+    fetch(SOURCES.temps).then(r => r.ok ? r.json() : {}).then(j => { ecoute.temps = j || {}; }).catch(() => {}),
+    script(SOURCES.socle),
+  ]);
+}
+// même calage que le lecteur du site : les vers horodatés servent d'ancres, les autres prennent une part de la durée selon leur longueur
+function minuter(vers, dur, ancres) {
+  const cum = []; let acc = 0; for (const l of vers) { cum.push(acc); acc += 14 + l.length; }
+  const pts = []; if (ancres) vers.forEach((_, i) => { if (typeof ancres[i] === "number" && ancres[i] >= 0) pts.push([cum[i], ancres[i]]); }); pts.sort((a, b) => a[0] - b[0]);
+  if (!pts.length || pts[0][0] > 0) pts.unshift([0, pts.length ? Math.min(dur * .06, pts[0][1]) : dur * .06]);
+  if (pts[pts.length - 1][0] < acc) pts.push([acc, Math.max(dur * .94, pts[pts.length - 1][1] + 2)]);
+  return cum.map(c => { let k = 0; while (k + 2 < pts.length && pts[k + 1][0] <= c) k++; const [c0, t0] = pts[k], [c1, t1] = pts[k + 1]; return c1 === c0 ? t0 : t0 + (t1 - t0) * (c - c0) / (c1 - c0); });
+}
+const EM = 96, INTER = 106, VIDE = 44, ENCRE = document.createElement("canvas").getContext("2d");      // une colonne de paroles, en pixels
+const PROJ_V = `varying vec2 vUv; varying vec2 vM; void main(){ vUv=uv; vec4 p=modelMatrix*vec4(position,1.); vM=p.xy; gl_Position=projectionMatrix*viewMatrix*p; }`;
+const GRAIN = `uniform sampler2D uMur; varying vec2 vUv; varying vec2 vM; float grain(){ vec3 k=vec3(.3,.55,.15); return clamp(dot(texture2D(uMur,vM*.36).rgb,k)/max(dot(texture2D(uMur,vM*.36,9.).rgb,k),.01),.55,1.5); }`;
+const projeter = (geo, corps, uniforms, ordre) => { const o = new THREE.Mesh(geo, new THREE.ShaderMaterial({ vertexShader: PROJ_V, fragmentShader: GRAIN + corps, uniforms: { uMur: { value: textures.mur }, uA: { value: 0 }, ...uniforms }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); o.renderOrder = ordre; return o; };
+let voileE, mur, halo, objet, rouleau; const atelier = new THREE.Scene(), etabli = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), SCENES = {};
+function monterEcoute() {
+  voileE = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ vertexShader: PLEIN, fragmentShader: `uniform float uA; uniform vec3 uHalo; varying vec2 vUv; void main(){ gl_FragColor=vec4(uHalo*.02,uA*(.90+.10*smoothstep(.25,.75,length(vUv-.5)))); }`, uniforms: { uA: { value: 0 }, uHalo: partage.uHalo }, transparent: true, depthTest: false, depthWrite: false }));
+  voileE.frustumCulled = false; voileE.renderOrder = 20; voileE.visible = false; scene.add(voileE);
+  const L = PETIT ? 460 : 840; ecoute.image = new THREE.WebGLRenderTarget(L, L * 4 / 3, { depthBuffer: false }); etabli.frustumCulled = false; atelier.add(etabli);
+  mur = new THREE.Group(); mur.position.set(0, 1.5, 3.385); mur.rotation.y = Math.PI; mur.visible = false; scene.add(mur);
+  halo = projeter(new THREE.PlaneGeometry(1, 1), `uniform vec3 uHalo; uniform float uA; void main(){ vec2 d=(vUv-.5)*2.; float r=1.-smoothstep(.15,1.,length(d)); gl_FragColor=vec4(pow(uHalo,vec3(.55))*grain()*r*uA,1.); }`, { uHalo: partage.uHalo }, 21);
+  objet = projeter(new THREE.PlaneGeometry(1, 4 / 3), `uniform sampler2D uImage; uniform float uA; void main(){ vec2 m=smoothstep(0.,.16,min(vUv,1.-vUv)); m.y*=smoothstep(0.,.27,1.-vUv.y); vec3 c=max(texture2D(uImage,vUv).rgb-.03,0.)*1.06; gl_FragColor=vec4(c*mix(1.,grain(),.7)*m.x*m.y*uA,1.); }`, { uImage: { value: ecoute.image.texture } }, 22);
+  objet.userData = { agir: basculer }; rouleau = new THREE.Group(); mur.add(halo, objet, rouleau);
+}
+// l'objet du titre est peint à part, dans sa propre image, par le même programme que sur le site ; seule la caméra change : on tourne autour
+async function modeler(k) {
+  const n = cle(k), r = customElements.get("item-3d")?.recette; if (!r) return null;
+  if (SCENES[n]) return SCENES[n];
+  if (!window.ITEM3D?.[n]) await script(SOURCES.objets + n + ".js"); const sc = window.ITEM3D?.[n]; if (!sc) return null;
+  const t = new THREE.CanvasTexture(r.textCanvas((ecoute.paroles?.[n] || TITRES[k][0] + " ").replace(/\s+/g, " "), (k + 1) / 11, sc.txt || r.TXT[n] || r.TXT0)); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  const u = { uText: { value: t }, uTime: { value: 0 }, uPh: { value: 0 }, uPal: { value: (sc.pal || r.PAL[n]).map(h => new THREE.Vector3(...r.hex(h))) }, uAcc: { value: new THREE.Vector3(...r.hex(sc.acc || r.ACC[n] || "#000000")) }, uRes: { value: new THREE.Vector2() }, uVue: { value: new THREE.Vector2() } };
+  if (sc.uniforms) for (const [nom, [, v]] of Object.entries(sc.uniforms(0, 0))) u[nom] = { value: v };
+  const pre = r.PRE.replace("uniform vec2 uRes;", "uniform vec2 uRes;uniform vec2 uVue;").replace("{ro=vec3(sin(a)*d,h,cos(a)*d);", "{a+=uVue.x;h+=uVue.y*d;ro=vec3(sin(a)*d,h,cos(a)*d);");
+  const m = new THREE.RawShaderMaterial({ vertexShader: "attribute vec3 position;void main(){gl_Position=vec4(position.xy,0.,1.);}", fragmentShader: pre + sc.glsl + (sc.main ? "" : r.POST), uniforms: u, depthTest: false, depthWrite: false });
+  etabli.material = m; try { await renderer.compileAsync(atelier, camera); } catch (e) {}
+  return SCENES[n] = { m, sc };
+}
+function poserVers(k) {
+  for (const v of ecoute.vers) oublier(v);
+  const texte = ecoute.paroles?.[cle(k)] || ""; ENCRE.font = `${EM}px "Vide Base","Arial Narrow",sans-serif`; let y = 0; ecoute.col = camera.aspect < .9 ? 1000 : 1280;
+  ecoute.vers = texte.split("\n").map(l => l.trim()).filter(Boolean).map(l => {
+    const lignes = []; let en = ""; for (const mot of l.split(" ")) { const essai = en ? en + " " + mot : mot; if (en && ENCRE.measureText(essai).width > ecoute.col - 30) { lignes.push(en); en = mot; } else en = essai; } lignes.push(en);
+    const h = lignes.length * INTER, v = { l, lignes, h, y: y + h / 2, a: 0, p: 0, o: null }; y += h + VIDE; return v;
+  });
+  ecoute.cur = -1; ecoute.defile = ecoute.vers[0]?.y || 0; minuterVers();
+}
+const minuterVers = () => { ecoute.t = minuter(ecoute.vers.map(v => v.l), son.duration > 1 ? son.duration : TITRES[Math.max(0, ecoute.k)][1], ecoute.temps[cle(ecoute.k)]); };
+function oublier(v) { if (!v.o) return; rouleau.remove(v.o); v.o.material.uniforms.uImage.value.dispose(); v.o.material.dispose(); ecoute.touches = ecoute.touches.filter(o => o !== v.o); v.o = null; }
+const FEUILLET = new THREE.PlaneGeometry(1, 1).translate(.5, 0, 0);
+function ecrireVers(v, i) {
+  const tx = toileDe(ecoute.col, v.h + 24), { x } = tx; x.font = `${EM}px "Vide Base","Arial Narrow",sans-serif`; x.fillStyle = "#fff"; x.textBaseline = "middle"; v.lignes.forEach((l, j) => x.fillText(l, 6, 12 + INTER * (j + .54))); tx.t.needsUpdate = true;
+  v.o = projeter(FEUILLET, `uniform sampler2D uImage; uniform float uA; void main(){ float a=texture2D(uImage,vUv).a*uA; if(a<.004) discard; gl_FragColor=vec4(vec3(.965,.933,.875)*mix(1.,grain(),.55)*a,1.); }`, { uImage: { value: tx.t } }, 23);
+  v.o.userData = { agir: () => { son.currentTime = ecoute.t[i] + .02; if (son.paused) jouer(); } }; rouleau.add(v.o); ecoute.touches.push(v.o);
+}
+async function ouvrirEcoute(k) {
+  Object.assign(ecoute, { k, la: 0, scene: null, touches: [objet], but: [0, 0], tour: [0, 0] }); poserVers(k);
+  await chargerEcoute(); if (ecoute.k !== k) return; poserVers(k); const s = await modeler(k); if (ecoute.k === k) ecoute.scene = s;
+}
+function ecouter(k) { jouer(k); if (ecoute.k !== k) ouvrirEcoute(k); aller("ecoute"); }
+son.addEventListener("durationchange", () => { if (ecoute.k === piste && ecoute.vers.length) minuterVers(); });
+const marche = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+function imageEcoute(dt) {
+  const E = ecoute, ouvert = vue === "ecoute"; if (ouvert && piste >= 0 && piste !== E.k) ouvrirEcoute(piste);
+  if (E.k < 0) return; E.a = CALME ? +ouvert : Math.max(0, Math.min(1, E.a + (ouvert ? dt / 1.5 : -dt / .7)));
+  voileE.visible = mur.visible = E.a > 0; if (!E.a) return;
+  const debout = camera.aspect < .9, pouls = 1 + (CALME ? 0 : basse * .015); voileE.material.uniforms.uA.value = .94 * marche(0, .75, E.a);
+  halo.scale.set(debout ? 2.6 : 5.2, debout ? 3 : 3.2, 1); halo.material.uniforms.uA.value = marche(.4, 1, E.a) * (.10 + (CALME ? 0 : basse * .12));
+  // l'objet
+  E.la += ((E.scene ? 1 : 0) - E.la) * (CALME ? 1 : 1 - Math.exp(-dt * 2.6)); objet.visible = E.la > .01;
+  if (E.scene) {
+    const g = (debout ? 1.02 : 1.9) * pouls; objet.position.set(debout ? 0 : -1.02, debout ? .55 : -.03, 0); objet.scale.set(g, g, 1); objet.material.uniforms.uA.value = E.la * marche(.5, 1, E.a);
+    E.tv += dt; for (const j of [0, 1]) E.tour[j] += (E.but[j] - E.tour[j]) * (1 - Math.exp(-dt * 7));
+    // la définition s'adapte : si les images traînent, l'objet est peint un peu plus petit
+    if (dt < .05 && E.a === 1) { E.lent += dt; if (++E.nb >= 40) { if (E.lent / 40 > .028 && E.fin > .56) { E.fin = Math.max(.55, E.fin * .82); const L = Math.round((PETIT ? 460 : 840) * E.fin); E.image.setSize(L, Math.round(L * 4 / 3)); } E.lent = E.nb = 0; } }
+    const { m, sc } = E.scene, u = m.uniforms, ph = E.tv / 16 % 1; u.uTime.value = E.tv; u.uPh.value = ph; u.uRes.value.set(E.image.width, E.image.height); u.uVue.value.set(E.tour[0], E.tour[1]);
+    if (sc.uniforms) for (const [nom, [, v]] of Object.entries(sc.uniforms(ph, E.tv))) u[nom].value = v;
+    etabli.material = m; renderer.setRenderTarget(E.image); renderer.render(atelier, camera); renderer.setRenderTarget(null);
+  }
+  // les vers : le vers en cours en pleine lumière, les autres s'éteignent en s'éloignant
+  const larg = debout ? 1.34 : 2.12, K = larg / E.col, vu = debout ? .50 : 1.02, s = son.currentTime; let cur = -1; while (cur + 1 < E.vers.length && E.t[cur + 1] <= s + .08) cur++; E.cur = cur;
+  rouleau.position.set(debout ? -.67 : .08, debout ? -.60 : .06, 0);
+  const la = E.vers[Math.max(0, cur)]?.y || 0; E.defile += (la - E.defile) * (CALME || Math.abs(la - E.defile) > 1600 ? 1 : 1 - Math.exp(-dt * 5.5)); const entree = marche(.5, 1, E.a);
+  E.vers.forEach((v, i) => {
+    const d = (v.y - E.defile) * K, loin = Math.max(0, Math.abs(d) - v.h * K / 2) / vu; if (loin > 1) return oublier(v); if (!v.o) ecrireVers(v, i);
+    v.p += ((i === cur ? 1 : 0) - v.p) * (1 - Math.exp(-dt * 8)); const g = 1 + v.p * (.035 + (CALME ? 0 : basse * .012)), o = v.o;
+    o.position.set(0, -d, 0); o.scale.set(larg * g, (v.h + 24) * K * g, 1); o.material.uniforms.uA.value = entree * (v.p + (1 - v.p) * (i < cur ? .22 : .38) * Math.pow(1 - loin, 1.1));
   });
 }
 
 /* ------------------------------------------------------------ ce qu'on peut toucher */
 const cibles = [], ray = new THREE.Raycaster();
 function cible(x, y, z, l, h, p, quoi) { const o = new THREE.Mesh(new THREE.BoxGeometry(l, h, p)); o.position.set(x, y, z); o.updateMatrixWorld(); o.userData = quoi; cibles.push(o); return o; }
-const dire = n => `${PULLS[n].nom}, ${PULLS[n].dit}`;
 function retourner(c) { const b = groupes.bustes[c]; b.but += Math.PI; }
 const SKINS = {};      // par pull : ce que deviennent le tissu, les cordons et les embouts
 function preparerSkins(S) {
@@ -445,7 +565,7 @@ function preparerSkins(S) {
 }
 // le nouveau skin monte le long du pull, de l'ourlet à la capuche
 function habiller(c, n) {
-  const b = groupes.bustes[c]; if (b.porte === n) return; b.porte = n; b.cible.texte = dire(n);
+  const b = groupes.bustes[c]; if (b.porte === n) return; b.porte = n;
   for (const g of ["tissu", "cordon", "metal"]) for (const u of b[g]) { const s = SKINS[n][g]; u.uAvant.value = u.uImage.value; u.uTeinteAv.value.copy(u.uTeinte.value); u.uImage.value = s.image; u.uTeinte.value.copy(s.teinte); u.uDuvet.value.setRGB(...s.duvet); u.uBrille.value = s.brille; }
   b.passe.value = CALME ? 3 : .78; if (cabineDe === c) montrerChoix();
 }
@@ -456,59 +576,55 @@ $("#tourne").onclick = () => retourner(cabineDe);
 coeur("design", () => cabineDe && groupes.bustes[cabineDe].porte, () => PULLS[groupes.bustes[cabineDe].porte].nom, $("#aime-design"));
 coeur("titre", () => piste >= 0 && cle(piste), () => TITRES[piste][0], $("#aime"));
 for (const n in PULLS) { const b = coeur("design", n, "le pull " + PULLS[n].nom); b.prepend(PULLS[n].nom); $("#designs").append(b); }
-function montrerChoix() { const n = groupes.bustes[cabineDe].porte; $("#skin-nom").textContent = PULLS[n].nom; $("#skin-dit").textContent = PULLS[n].dit; choix.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.skin === n)); montrerVotes(); }
+function montrerChoix() { const n = groupes.bustes[cabineDe].porte; $("#skin-nom").textContent = PULLS[n].nom; choix.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.skin === n)); montrerVotes(); }
 function ouvrirCabine(c) { if (cabineDe === c) return retourner(c); aller("buste_" + c); cabineDe = c; montrerChoix(); cabine.hidden = false; }
 function poserCibles(S) {
-  for (const c of ["noir", "ecru"]) { const [x, y] = S.reperes.bustes[c]; groupes.bustes[c].cible = cible(x, 1.1, -y, .9, 1.5, .5, { texte: dire(c), bouton: "Changer le skin", agir: () => ouvrirCabine(c), vue: "pulls", skin: 1 }).userData; }
+  for (const c of ["noir", "ecru"]) { const [x, y] = S.reperes.bustes[c]; cible(x, 1.1, -y, .9, 1.5, .5, { agir: () => ouvrirCabine(c), vue: "pulls", skin: 1 }); }
   for (const d of S.mailles) if (d.nom.startsWith("pochette_")) {
     const n = d.nom.slice(9), c = d.p0.map((v, i) => v + d.pe[i] / 2);
-    if (n === "album2") continue; else if (n === "album") cible(...c, Math.max(d.pe[0], .05), d.pe[1], d.pe[2], { texte: "L'appel du vide, 10 titres", bouton: "Lancer l'album", agir: () => jouer(0), vue: "vinyles", direct: 1 });
+    if (n === "album2") continue; else if (n === "album") cible(...c, Math.max(d.pe[0], .05), d.pe[1], d.pe[2], { agir: () => ecouter(0), vue: "vinyles" });
     else {
-      const vote = ["titre", n], texte = TITRES[+n - 1][0], p = etiquette("titre", n, [2.645, d.p0[1] - .036, c[2]], -Math.PI / 2);
-      cible(...c, Math.max(d.pe[0], .05), d.pe[1], d.pe[2], { texte, vote, agir: () => jouer(+n - 1), vue: "vinyles", direct: 1 });
-      cible(2.62, d.p0[1] - .044, c[2], .05, .085, .30, { texte, vote, vue: "vinyles", plaque: p });
+      const p = etiquette("titre", n, [2.645, d.p0[1] - .036, c[2]], -Math.PI / 2); groupes.pochettes[n].centre = c;
+      cible(...c, Math.max(d.pe[0], .05), d.pe[1], d.pe[2], { agir: () => ecouter(+n - 1), vue: "vinyles" });
+      const hp = TACTILE ? .13 : .085; cible(2.62, d.p0[1] - .002 - hp / 2, c[2], .05, hp, TACTILE ? .37 : .30, { vote: ["titre", n], vue: "vinyles", plaque: p });      // au doigt, on vise plus large
     }
   }
-  const [px, py, pz] = S.reperes.platine; cible(px, pz + .07, -py, .40, .15, .49, { texte: "La platine", bouton: "Lecture ou pause", agir: basculer, vue: "vinyles", direct: 1 });
-  const [gx, gy, gz, gr] = S.reperes.geant; cible(gx, gz, -gy, gr * 1.8, gr * 1.8, .05, { texte: "L'album, en grand", bouton: "Lecture ou pause", agir: basculer, vue: "salle", direct: 1 });
+  const [px, py, pz] = S.reperes.platine; cible(px, pz + .07, -py, .40, .15, .49, { agir: basculer, vue: "vinyles" });
+  const [gx, gy, gz, gr] = S.reperes.geant; cible(gx, gz, -gy, gr * 1.8, gr * 1.8, .05, { agir: basculer, vue: "salle" });
   const [ex, ey, ez] = S.reperes.etagere; const { colonnes: co, niveaux: ni } = S.reperes, pas = Math.abs(co[1] - co[0]);
-  RANGEES.forEach((r, i) => r.forEach((n, k) => cible(ex - .25, ni[i] + .143, -co[k], .55, .378, pas * .96, { texte: PULLS[n].nom, vote: ["design", n], vue: "etagere", doux: 1, plaque: etiquette("design", n, [ex + .004, ni[i] - .018, -co[k]], Math.PI / 2) })));
+  RANGEES.forEach((r, i) => r.forEach((n, k) => cible(ex - .25, ni[i] + .143, -co[k], .55, .378, pas * .96, { vote: ["design", n], vue: "etagere", plaque: etiquette("design", n, [ex + .004, ni[i] - .018, -co[k]], Math.PI / 2) })));
 }
-const boite = $("#cartel"); let cartelDe = null, cartelT, cartelTenu = false;
-function cartel(u, tenir) {
-  clearTimeout(cartelT); cartelDe = u; cartelTenu = !!tenir; boite.hidden = !u; if (!u) return;
-  const v = votes.actif && u.vote, oui = v && rang(...v), b = boite.lastElementChild;
-  boite.firstElementChild.textContent = v ? u.texte + enVotes(...v) : u.texte;
-  b.hidden = !(v || u.bouton) || (u.direct && !tenir); b.className = v ? "coeur" : ""; v ? b.setAttribute("aria-pressed", !!oui) : b.removeAttribute("aria-pressed");
-  b.innerHTML = v && !oui ? SVG_COEUR : ""; b.append(v ? oui ? "Retirer" : "Mettre dans mon top " + PLACES[v[0]] : u.bouton || ""); b.onclick = v ? () => voter(...v, u) : u.agir;
-  if (tenir) cartelT = setTimeout(() => cartel(null), 6000);
-}
+let motT; function signaler(texte) { const m = $("#mot"); m.textContent = texte; m.hidden = false; clearTimeout(motT); motT = setTimeout(() => { m.hidden = true; }, 5000); }
 const souris = new THREE.Vector2();
-function sous(e) { const r = renderer.domElement.getBoundingClientRect(); souris.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); ray.setFromCamera(souris, camera); return ray.intersectObjects(cibles, false)[0]?.object.userData || null; }
+function sous(e) { const r = renderer.domElement.getBoundingClientRect(); souris.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); ray.setFromCamera(souris, camera); return ray.intersectObjects(vue === "ecoute" ? ecoute.touches : cibles, false)[0]?.object.userData || null; }
 const toile = renderer.domElement; const doigts = new Map(); let bouge = 0, ecart = 0;
 toile.addEventListener("pointerdown", e => { toile.setPointerCapture(e.pointerId); doigts.set(e.pointerId, [e.clientX, e.clientY]); bouge = doigts.size > 1 ? 99 : 0; ecart = 0; toile.classList.add("tire"); ouvrir(false); });
 toile.addEventListener("pointermove", e => {
   const a = doigts.get(e.pointerId);
-  if (!a) { if (e.pointerType === "mouse") { const u = sous(e); toile.classList.toggle("vise", cabineDe ? !!u?.skin : !!u); survol = cabineDe ? null : u?.plaque || null; if (!cabineDe && u !== cartelDe && !(cartelDe?.conseil && (!u || u === cartelDe.de))) cartel(u); } return; }
+  if (!a) { if (e.pointerType === "mouse") { const u = sous(e); toile.classList.toggle("vise", cabineDe ? !!u?.skin : vue.startsWith("fiche_") || !!u); survol = cabineDe ? null : u?.plaque || null; } return; }
   const dx = e.clientX - a[0], dy = e.clientY - a[1]; doigts.set(e.pointerId, [e.clientX, e.clientY]);
   if (doigts.size === 2) { const [p, q] = [...doigts.values()], d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (ecart) avancer((d - ecart) * .006); ecart = d; return; }
   bouge += Math.abs(dx) + Math.abs(dy); const k = camera.fov * Math.PI / 180 / innerHeight; tourner(dx * k * 1.1, dy * k * 1.1);
 });
-const tourner = (y, p) => { regard.yaw = Math.max(-1.5, Math.min(1.5, regard.yaw + y)); regard.pitch = Math.max(-.6, Math.min(.5, regard.pitch + p)); };
+const tourner = (y, p) => { if (vue === "ecoute") { const b = ecoute.but; b[0] = Math.max(-1.3, Math.min(1.3, b[0] - y * 2.4)); b[1] = Math.max(-.22, Math.min(.5, b[1] + p * 1.2)); return; } regard.yaw = Math.max(-1.5, Math.min(1.5, regard.yaw + y)); regard.pitch = Math.max(-.6, Math.min(.5, regard.pitch + p)); };
 const avancer = d => { regard.avance = Math.max(-.4, Math.min(vue === "salle" ? 2.6 : 1.0, regard.avance + d)); };
 const lache = e => { if (!doigts.has(e.pointerId)) return; doigts.delete(e.pointerId); toile.classList.remove("tire"); ecart = 0;
-  if (e.type === "pointerup" && bouge < 7) { const u = sous(e); if (u?.skin) return u.agir(); if (cabineDe) return aller("pulls"); if (!u) return cartel(null);
-    if (vue === u.vue || (u.direct && vue === "salle" && u.vue === "salle")) { const doigt = e.pointerType !== "mouse"; if (u.doux && doigt && cartelDe !== u) return cartel(u, true); if (u.agir) u.agir(); else if (u.vote && !voter(...u.vote, u)) return; cartel(u, doigt); } else { aller(u.vue); cartel(u, true); } } };
-toile.addEventListener("pointerup", lache); toile.addEventListener("pointercancel", lache); toile.addEventListener("pointerleave", e => { survol = null; if (!doigts.size && e.pointerType === "mouse" && !boite.matches(":hover") && !cartelDe?.conseil) cartel(null); });
+  if (e.type !== "pointerup" || bouge >= 7) return; const u = sous(e);
+  if (vue === "ecoute") return u ? u.agir() : aller("vinyles");
+  if (vue.startsWith("fiche_")) return aller(base(vue));
+  if (u?.skin) return u.agir(); if (cabineDe) return aller("pulls"); if (!u) return;
+  if (vue !== u.vue) return aller(u.vue);
+  u.agir ? u.agir() : voter(...u.vote); };
+toile.addEventListener("pointerup", lache); toile.addEventListener("pointercancel", lache); toile.addEventListener("pointerleave", () => { survol = null; });
 toile.addEventListener("wheel", e => { e.preventDefault(); avancer(-e.deltaY * (e.ctrlKey ? .012 : .0022)); }, { passive: false });
 // pincer au pavé tactile avance dans la salle, où que soit le curseur, au lieu d'agrandir la page
 addEventListener("wheel", e => { if (e.ctrlKey && e.target !== toile) { e.preventDefault(); avancer(-e.deltaY * .012); } }, { passive: false });
 for (const g of ["gesturestart", "gesturechange"]) addEventListener(g, e => e.preventDefault(), { passive: false });
 addEventListener("keydown", e => {
   if (e.key === "Tab") document.body.classList.add("clavier");
-  if (e.target.matches("input")) return; const ordre = Object.keys(VUES).slice(0, 5), i = ordre.indexOf(cabineDe ? "pulls" : vue);
+  if (e.target.matches("input")) return; const ordre = ENDROITS, i = ordre.indexOf(base(vue));
   if (e.key === "ArrowRight") aller(ordre[(i + 1) % 5]); else if (e.key === "ArrowLeft") aller(ordre[(i + 4) % 5]);
-  else if (e.key === "Escape") { ouvrir(false); if (cabineDe) aller("pulls"); } else if (e.key === " " && !e.target.matches("button,a")) { e.preventDefault(); basculer(); }
+  else if (e.key === "Escape") { ouvrir(false); if (vue !== base(vue)) aller(base(vue)); } else if (e.key === " " && !e.target.matches("button,a")) { e.preventDefault(); basculer(); }
 });
 
 /* ------------------------------------------------------------ chaque image */
@@ -523,7 +639,7 @@ function image_(t) {
   const dt = Math.min(.05, (t - avant) / 1000 || .016); const brut = t - avant; avant = t; temps += dt;
   if (document.hidden) return;
   // si la machine peine, on allège : d'abord la finesse, puis les reflets du sol
-  if (temps > 4 && brut < 200 && document.hasFocus()) { lent = lent * .95 + brut * .05; if (++nb > 90 && lent > 26) { nb = 0; if (ratio > 1.2) { ratio = Math.max(1.1, ratio * .75); renderer.setPixelRatio(ratio); cadrer(); } else miroirs.visible = false; } }
+  if (temps > 4 && brut < 200 && vue !== "ecoute" && document.hasFocus()) { lent = lent * .95 + brut * .05; if (++nb > 90 && lent > 26) { nb = 0; if (ratio > 1.2) { ratio = Math.max(1.1, ratio * .75); renderer.setPixelRatio(ratio); cadrer(); } else miroirs.visible = false; } }
   const k = 1 - Math.exp(-dt * 3.2), kv = 1 - Math.exp(-dt * 9);
   cam.pos.lerp(but.pos, k); cam.yaw += (but.yaw - cam.yaw) * k; cam.pitch += (but.pitch - cam.pitch) * k; cam.fov += (but.fov - cam.fov) * k;
   reY += (regard.yaw - reY) * kv; reP += (regard.pitch - reP) * kv; reA += (regard.avance - reA) * kv;
@@ -545,6 +661,7 @@ function image_(t) {
   u.a += (vis - u.a) * (1 - Math.exp(-dt * 2.4)); bras.rotation.y = u.vers + u.a; bras.rotation.z = -.0 + (joue ? -.012 : .03);
   for (const c in groupes.bustes) { const b = groupes.bustes[c]; b.angle += (b.but - b.angle) * (1 - Math.exp(-dt * 3)); b.tour.forEach(q => q.w = b.angle); if (b.passe.value < 2) { b.passe.value += dt * 1.05; if (b.passe.value > 1.72) b.passe.value = 3; } }
   for (const n in groupes.pochettes) { const q = groupes.pochettes[n], on = +n - 1 === piste ? 1 : 0; q.v += (on - q.v) * (1 - Math.exp(-dt * 5)); q.dec.set(-.055 * q.v, .022 * q.v, 0); }
+  imageEcoute(dt);
   for (const p of poses) { p.uVif.value += ((survol === p ? 1 : 0) - p.uVif.value) * kv; p.saut *= Math.exp(-dt * 5); const e = 1 + p.uVif.value * .07 + (CALME ? 0 : p.saut * .28); p.o.scale.set(e, e, 1); }
   renderer.render(scene, camera);
 }
@@ -557,8 +674,8 @@ async function ouvrirSalle() {
     salle_base: ["lum_salle_base.webp"], salle_anneau: ["lum_salle_anneau.webp"], meubles_base: ["lum_meubles_base.webp"], meubles_anneau: ["lum_meubles_anneau.webp"] };
   const lire = f => suivre(fetch(f).then(r => { if (!r.ok) throw new Error(f + " " + r.status); return r; }));
   const [S, buf] = await Promise.all([lire("salle.json").then(r => r.json()), lire("mailles.json").then(r => r.json()).then(j => octets(j.octets)), ...Object.entries(noms).map(([n, [f, c, w]]) => image(f, !!c, !!w).then(t => { textures[n] = t; }))]);
-  batir(S, buf, textures); preparerSkins(S); poserDisques(S, textures); await peindreAbos(); poserCibles(S);
-  cadrer(); aller(VUES[location.hash.slice(1)] ? location.hash.slice(1) : "salle", true);
+  batir(S, buf, textures); preparerSkins(S); poserDisques(S, textures); await peindreAbos(); poserFiches(); poserCibles(S); monterEcoute();
+  cadrer(); aller(ENDROITS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "salle", true);
   if (!CALME && vue === "salle") { cam.pos.z += .9; cam.pos.y -= .15; cam.fov += 6; }
   addEventListener("resize", cadrer); ouvrirVotes();
   renderer.compile(scene, camera); requestAnimationFrame(t => { avant = t; image_(t); $("#attente").classList.add("fini"); });
