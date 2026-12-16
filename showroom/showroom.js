@@ -329,7 +329,7 @@ async function envoyer(type) {
     let top; do {
       top = votes.moi[type];
       const r = await fetch(RACINE + "api/votes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type, votant, top }) }); if (!r.ok) throw new Error(r.status);
-      votes.n = await r.json(); votes.recu[type] = top;
+      votes.n = await r.json(); votes.recu[type] = top; if (top.length) dispatchEvent(new Event("vote"));      // pour js/session.js
     } while (top !== votes.moi[type]);
   } catch (e) { votes.moi[type] = votes.recu[type]; garde.ecrire("tops", JSON.stringify(votes.moi)); signaler("Le vote n'est pas passé, réessaie"); }
   votes.envoi[type] = false; montrerVotes();
