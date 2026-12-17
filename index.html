@@ -88,6 +88,19 @@ body:not(.vote) .coeur,.coeur[hidden]{display:none}
 #liste li{display:flex;align-items:center}#liste .coeur{width:auto;flex:none;min-width:74px;justify-content:center;padding:8px 10px;font-size:16px;gap:6px;color:var(--sable);align-items:center}
 #aime{height:44px;padding:0 4px;font-size:17px;flex:none}
 #aime-design{padding:8px 0;font-size:18px}
+#tops{position:relative}#tops[hidden],#suite[hidden],#detail[hidden]{display:none}
+.pilule{display:flex;align-items:center;height:44px;border-radius:22px;background:#0B0912d9}
+.pilule button{height:44px;display:flex;align-items:center;white-space:nowrap;font-size:17px}
+#mini{gap:4px;padding:0 8px 0 14px}#mini b{font-weight:400;margin-left:6px;padding-top:4px}#tops:not(.fait) #mini b{display:none}#tops.fait #mini{padding-right:18px}
+#suite{padding:4px 18px 0 6px;color:var(--horizon)}@media (hover:hover){#suite:enabled:hover{color:var(--papier)}#detail button:hover{background:#F6EEDF14}}#suite:disabled{color:var(--sable);cursor:default}
+.place{flex:none;display:block;width:24px;height:24px;border-radius:4px;box-shadow:inset 0 0 0 1.5px #F6EEDF66;background:0 0/500% 200% no-repeat}
+.place.design{border-radius:50%;background-size:500% 100%}#mini .design+.titre{margin-left:6px}
+.place.pris{box-shadow:0 0 0 1px #F6EEDF40;background-image:url(showroom/tex/pochettes-1.webp)}.place.design.pris{background-image:url(showroom/tex/skins.webp)}
+.place.neuf{animation:pose .5s cubic-bezier(.2,1.6,.4,1)}@keyframes pose{from{transform:scale(.2)}}
+#detail{position:absolute;right:0;top:54px;z-index:2;width:min(340px,calc(100vw - 32px));padding:8px;border-radius:24px;background:#0B0912f2}
+#detail button{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;padding:12px 14px 14px;border-radius:16px;text-align:left;font-size:20px}
+#detail u{grid-column:3;justify-self:end;align-self:baseline;font-size:17px;color:var(--horizon);text-decoration-thickness:1px;text-underline-offset:4px}#detail b{grid-column:1/3;align-self:baseline;font-weight:400}
+#detail span{display:grid;gap:7px;align-content:start;font-size:15px;line-height:1.1;color:var(--sable)}#detail em{font-style:normal}#detail .place{position:relative}#detail .place::after{content:attr(data-rang);position:absolute;inset:0;display:grid;place-items:center;padding-top:4px;font-style:normal;font-size:20px;color:var(--sable)}#detail .pris::after{inset:-6px auto auto -6px;width:22px;height:22px;padding-top:4px;border-radius:5px;background:#C8371F;color:#FFF6E6;font-size:15px}#detail .place{width:60px;height:60px;border-radius:8px}#detail .design{border-radius:50%}
 .discret{position:absolute;left:50%;bottom:calc(112px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:6px 20px;max-width:calc(100% - 32px);width:max-content;padding:14px 22px;border-radius:24px;background:#0B0912f2}
 .discret:not(:focus-within){width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%)}
 .discret a{padding:8px 0}
@@ -98,6 +111,7 @@ body:not(.vote) .coeur,.coeur[hidden]{display:none}
 #attente i{display:block;width:min(46vw,250px);aspect-ratio:1;border-radius:50%;background:#1a1426 url(showroom/tex/disque-1.webp) center/cover;animation:tourne 14s linear infinite;box-shadow:0 0 60px #E0A33A55}
 #leger[hidden]{display:none}#attente p{font-size:20px;color:var(--sable);max-width:30ch}
 @keyframes tourne{to{transform:rotate(1turn)}}
+@media (max-width:700px) and (min-height:521px){#tops{position:absolute;left:0;top:calc(100% + 10px)}#detail{right:auto;left:0}#tops.mur{display:none}}
 @media (max-width:980px){
   #bas{flex-direction:column-reverse;align-items:stretch;gap:6px}
   #lecteur{flex:none}
@@ -117,7 +131,7 @@ body:not(.vote) .coeur,.coeur[hidden]{display:none}
 <div class="voile h"></div><div class="voile b"></div>
 <header>
   <h1><a id="maison" href="./" aria-label="L'appel du vide, revenir à l'entrée de la salle">l'appel du vide</a><small>lev × simard</small></h1>
-  <div class="haut"><a class="lien" href="liens/" target="_blank" rel="noopener">Plateformes</a></div>
+  <div class="haut"><div id="tops" hidden><div class="pilule"><button id="mini" type="button" aria-expanded="false" aria-controls="detail"></button><button id="suite" type="button"></button></div><div id="detail" hidden></div></div><a class="lien" href="liens/" target="_blank" rel="noopener">Plateformes</a></div>
 </header>
 <div id="mot" role="status" hidden></div>
 <div id="cabine" role="group" aria-label="Changer le skin du pull" hidden><p role="status"><span id="skin-nom"></span></p><div id="choix"><div id="skins"></div><button id="tourne" type="button">Retourner</button><button id="aime-design" type="button"></button></div></div>

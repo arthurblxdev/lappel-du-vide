@@ -298,7 +298,10 @@ function aller(nom, sec) {
   if (sec || CALME) { cam.pos.copy(but.pos); cam.yaw = but.yaw; cam.pitch = but.pitch; cam.fov = but.fov; }
   document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-current", b.dataset.vue === base(nom)));
   survol = null; if (nom === "vinyles") chargerEcoute(); if (!nom.startsWith("buste_")) { cabineDe = null; cabine.hidden = true; }
+  deplierTops(false); montrerTops();
 }
+// depuis un bouton de la page : l'adresse suit
+function filer(nom) { aller(nom); try { history.replaceState(null, "", "#" + nom); } catch (e) {} }
 
 /* ------------------------------------------------------------ les votes : chacun fait son top 3 des titres et son top 2 des pulls, dans l'ordre, pas plus */
 const DESSIN_COEUR = "M12 20.7C5.4 15.6 2.2 12.2 2.2 8.4 2.2 5.4 4.4 3.3 7.2 3.3c2 0 3.8 1 4.8 2.8 1-1.8 2.8-2.8 4.8-2.8 2.8 0 5 2.1 5 5.1 0 3.8-3.2 7.2-9.8 12.3z";
@@ -341,7 +344,32 @@ function montrerVotes() {
     const r = rang(type, x), n = typeof nom === "function" ? nom() : nom; b.setAttribute("aria-pressed", !!r); b.lastElementChild.textContent = r ? "top " + r : "";
     b.setAttribute("aria-label", r ? `${n}, ton top ${r}, retirer` : `Mettre ${n} dans ton top ${PLACES[type]}`);
   }
-  etiquettes.forEach(e => e.peindre());
+  etiquettes.forEach(e => e.peindre()); montrerTops();
+}
+// « tes tops », sous le titre : un rond par pull, un carré par titre, pleins quand c'est choisi ; à côté, le raccourci vers ce qui reste, et au clic le détail
+const tops = $("#tops"), mini = $("#mini"), suite = $("#suite"), detail = $("#detail");
+const TOP = { design: { lieu: "etagere", mot: "pull", nom: c => PULLS[c].nom, coin: c => `${CHOIX.design.indexOf(c) * 25}% 0` }, titre: { lieu: "vinyles", mot: "titre", nom: c => TITRES[c - 1][0], coin: c => `${(c - 1) % 5 * 25}% ${Math.floor((c - 1) / 5) * 100}%` } };
+const placer = boite => Object.keys(PLACES).flatMap(type => [...Array(PLACES[type])].map((_, n) => { const i = document.createElement("i"); i.className = "place " + type; i.dataset.rang = n + 1; boite(type).append(i); return i; }));
+const petites = placer(() => mini); mini.insertAdjacentHTML("beforeend", "<b>Tes tops</b>");
+const rangees = {}; for (const type in TOP) { const b = rangees[type] = document.createElement("button"); b.type = "button"; b.innerHTML = `<b>Tes ${TOP[type].mot}s</b><u></u>`; b.onclick = () => filer(TOP[type].lieu); detail.append(b); }
+const grandes = placer(type => { const s = document.createElement("span"); rangees[type].append(s); return s; }); grandes.forEach(i => i.after(document.createElement("em")));
+const deplierTops = o => { detail.hidden = !o; mini.setAttribute("aria-expanded", o); };
+mini.onclick = () => { ouvrir(false); deplierTops(detail.hidden); };
+let topsVus = null;
+function montrerTops() {
+  tops.hidden = !votes.actif; if (!votes.actif) return;
+  const moi = votes.moi, cases = Object.keys(PLACES).flatMap(type => [...Array(PLACES[type])].map((_, i) => [type, moi[type][i]]));
+  cases.forEach(([type, c], i) => {
+    for (const p of [petites[i], grandes[i]]) { p.classList.toggle("pris", !!c); p.style.backgroundPosition = c ? TOP[type].coin(c) : ""; }
+    petites[i].classList.toggle("neuf", !!c && !!topsVus && topsVus[i] !== c); grandes[i].nextElementSibling.textContent = c ? TOP[type].nom(c) : "";
+  });
+  topsVus = cases.map(([, c]) => c);
+  const manque = type => PLACES[type] - moi[type].length, la = vue.startsWith("buste_") ? "etagere" : vue === "ecoute" ? "" : base(vue), reste = Object.keys(TOP).filter(manque), ici = reste.find(type => TOP[type].lieu === la), type = ici || reste[0];
+  tops.classList.toggle("fait", !type); tops.classList.toggle("mur", vue === "abonner");      // sur téléphone, il cacherait le titre du mur
+  suite.hidden = !type; suite.disabled = !!ici;      // là où l'on vote, il dit combien il en reste ; ailleurs, il y mène
+  if (type) { const { mot, lieu } = TOP[type], n = manque(type); suite.textContent = ici ? `Encore ${n} ${mot}${n > 1 ? "s" : ""}` : reste.length > 1 && !moi.design.length && !moi.titre.length ? "Fais tes tops" : `${moi[type].length ? "Finis" : "Choisis"} tes ${mot}s`; suite.onclick = () => filer(lieu); }
+  for (const t in TOP) rangees[t].querySelector("u").textContent = manque(t) ? (moi[t].length ? "Finir" : "Choisir") : "Changer";
+  mini.setAttribute("aria-label", "Tes tops. " + Object.keys(TOP).map(t => `${TOP[t].mot}s : ${moi[t].map(TOP[t].nom).join(", ") || "pas encore choisis"}`).join(" ; "));
 }
 async function ouvrirVotes() {
   if (SITE) { try { const r = await fetch(RACINE + "api/votes"); if (!r.ok) return; votes.n = await r.json(); } catch (e) { return; } }      // sans la base (copie GitHub Pages), pas de votes affichés
@@ -383,9 +411,9 @@ son.ontimeupdate = () => { compter(); if (glisse || !son.duration) return; const
 $("#barre").oninput = e => { glisse = true; e.target.style.setProperty("--p", e.target.value / 10 + "%"); if (son.duration) $("#ou").textContent = mmss(e.target.value / 1000 * son.duration); };
 $("#barre").onchange = e => { glisse = false; if (son.duration) son.currentTime = e.target.value / 1000 * son.duration; };
 $("#lire").onclick = basculer; $("#quoi").onclick = () => ecouter(Math.max(0, piste)); $("#suivant").onclick = suivant;
-const ouvrir = o => { liste.hidden = !o; $("#ouvre").setAttribute("aria-expanded", o); };
+const ouvrir = o => { if (o) deplierTops(false); liste.hidden = !o; $("#ouvre").setAttribute("aria-expanded", o); };
 $("#ouvre").onclick = () => ouvrir(liste.hidden);
-document.querySelectorAll("nav button").forEach(b => b.onclick = () => { aller(b.dataset.vue); try { history.replaceState(null, "", "#" + b.dataset.vue); } catch (e) {} });
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => filer(b.dataset.vue));
 $("#maison").onclick = e => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); aller("salle"); try { history.replaceState(null, "", location.pathname + location.search); } catch (x) {} };
 addEventListener("hashchange", () => { const n = location.hash.slice(1); if (ENDROITS.includes(n)) aller(n); });
 
@@ -613,7 +641,7 @@ let motT; function signaler(texte) { const m = $("#mot"); m.textContent = texte;
 const souris = new THREE.Vector2();
 function sous(e) { const r = renderer.domElement.getBoundingClientRect(); souris.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); ray.setFromCamera(souris, camera); return ray.intersectObjects(vue === "ecoute" ? ecoute.touches : cibles, false)[0]?.object.userData || null; }
 const toile = renderer.domElement; const doigts = new Map(); let bouge = 0, ecart = 0;
-toile.addEventListener("pointerdown", e => { toile.setPointerCapture(e.pointerId); doigts.set(e.pointerId, [e.clientX, e.clientY]); bouge = doigts.size > 1 ? 99 : 0; ecart = 0; toile.classList.add("tire"); ouvrir(false); });
+toile.addEventListener("pointerdown", e => { toile.setPointerCapture(e.pointerId); doigts.set(e.pointerId, [e.clientX, e.clientY]); bouge = doigts.size > 1 ? 99 : 0; ecart = 0; toile.classList.add("tire"); ouvrir(false); deplierTops(false); });
 toile.addEventListener("pointermove", e => {
   const a = doigts.get(e.pointerId);
   if (!a) { if (e.pointerType === "mouse") { const u = sous(e); toile.classList.toggle("vise", cabineDe ? !!u?.skin : vue.startsWith("fiche_") || !!u); survol = cabineDe ? null : u?.plaque || null; } return; }
@@ -639,7 +667,7 @@ addEventListener("keydown", e => {
   if (e.key === "Tab") document.body.classList.add("clavier");
   if (e.target.matches("input")) return; const ordre = ENDROITS, i = ordre.indexOf(base(vue));
   if (e.key === "ArrowRight") aller(ordre[(i + 1) % 5]); else if (e.key === "ArrowLeft") aller(ordre[(i + 4) % 5]);
-  else if (e.key === "Escape") { ouvrir(false); if (vue !== base(vue)) aller(base(vue)); } else if (e.key === " " && !e.target.matches("button,a")) { e.preventDefault(); basculer(); }
+  else if (e.key === "Escape") { ouvrir(false); deplierTops(false); if (vue !== base(vue)) aller(base(vue)); } else if (e.key === " " && !e.target.matches("button,a")) { e.preventDefault(); basculer(); }
 });
 
 /* ------------------------------------------------------------ chaque image */
